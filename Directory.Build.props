@@ -1,0 +1,19 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>Winna contributors</Authors>
+    <Company>Winna contributors</Company>
+    <Product>Winna</Product>
+    <Description>A modern libmpv-based media player for Windows, inspired by IINA.</Description>
+    <RepositoryUrl>https://github.com/zouv/winna</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/zouv/winna</PackageProjectUrl>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <BaseTfm>net10.0</BaseTfm>
+    <WindowsTfm>net10.0-windows10.0.19041.0</WindowsTfm>
+  </PropertyGroup>
+</Project>

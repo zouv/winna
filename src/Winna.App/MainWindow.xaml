@@ -1,0 +1,231 @@
+<Window
+    x:Class="Winna.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:playback="using:Winna.Core.Playback"
+    xmlns:controls="using:Winna.App.Controls">
+    <Grid x:Name="Root" Background="{ThemeResource WindowBackgroundBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Padding="20,12" Background="{ThemeResource PanelBackgroundBrush}">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <FontIcon Glyph="&#xE768;" Foreground="{ThemeResource AccentBrush}" />
+                    <TextBlock Text="WINNA" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" Foreground="{ThemeResource SubtleTextBrush}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                    <Button Click="OpenFiles_Click" ToolTipService.ToolTip="Open media (Ctrl+O)">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <SymbolIcon Symbol="OpenFile" />
+                            <TextBlock Text="Open" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="Settings_Click" ToolTipService.ToolTip="Settings">
+                        <SymbolIcon Symbol="Setting" />
+                    </Button>
+                    <Button Click="MiniPlayer_Click" ToolTipService.ToolTip="Mini player (Ctrl+M)">
+                        <SymbolIcon Symbol="Pin" />
+                    </Button>
+                    <Button Click="PlaylistToggle_Click" ToolTipService.ToolTip="Show / hide playlist (L)">
+                        <SymbolIcon Symbol="List" />
+                    </Button>
+                    <Button Click="Fullscreen_Click" ToolTipService.ToolTip="Fullscreen (F11 / double-click)">
+                        <SymbolIcon Symbol="FullScreen" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" x:Name="ContentArea" AllowDrop="True" DragOver="ContentArea_DragOver" Drop="ContentArea_Drop">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="420" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0" Margin="24" RowSpacing="20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Background="Black" CornerRadius="12" BorderBrush="#FF2D2D33" BorderThickness="1" DoubleTapped="VideoArea_DoubleTapped">
+                    <Grid>
+                        <controls:VideoSurface x:Name="VideoSurface" />
+                        <StackPanel x:Name="VideoPlaceholder" Visibility="{Binding PlaceholderVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16">
+                            <FontIcon Glyph="&#xE768;" FontSize="52" Foreground="#FF454550" />
+                            <TextBlock Text="Open a video and press play" FontSize="18" HorizontalAlignment="Center" />
+                            <TextBlock Text="Native D3D11 rendering · Hardware decoding · libmpv" Foreground="{ThemeResource SubtleTextBrush}" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="360" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Row="1" Spacing="6">
+                    <TextBlock Text="{Binding MediaTitle}" FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="Inspired by IINA · Powered by libmpv" Foreground="{ThemeResource SubtleTextBrush}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Grid.Column="1" Width="340" Visibility="{Binding PlaylistVisibility}" Background="{ThemeResource PanelBackgroundBrush}" BorderBrush="#FF2D2D33" BorderThickness="1,0,0,0">
+                <Pivot>
+                    <PivotItem Header="Playlist" Margin="12,0">
+                        <Grid RowSpacing="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                                <Button Content="Add..." Click="AddToPlaylist_Click" />
+                                <Button Content="Remove" Click="RemovePlaylist_Click" />
+                            </StackPanel>
+                            <ListView x:Name="PlaylistList" Grid.Row="1" ItemsSource="{Binding Playlist}" IsItemClickEnabled="True" ItemClick="Playlist_ItemClick" SelectionMode="Extended">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="playback:MediaItem">
+                                        <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" Padding="4,8" />
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Grid>
+                    </PivotItem>
+                    <PivotItem Header="History" Margin="12,0">
+                        <ListView ItemsSource="{Binding History}" IsItemClickEnabled="True" ItemClick="History_ItemClick" SelectionMode="None">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="playback:HistoryEntry">
+                                    <StackPanel Padding="4,8" Spacing="3">
+                                        <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind ProgressText}" FontSize="12" Foreground="{ThemeResource SubtleTextBrush}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </PivotItem>
+                    <PivotItem Header="Chapters" Margin="12,0">
+                        <ListView ItemsSource="{Binding Chapters}" IsItemClickEnabled="True" ItemClick="Chapter_ItemClick" SelectionMode="None">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="playback:PlaybackChapter">
+                                    <StackPanel Padding="4,8" Spacing="3">
+                                        <TextBlock Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind DisplayStart}" FontSize="12" Foreground="{ThemeResource SubtleTextBrush}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </PivotItem>
+                    <PivotItem Header="Tracks" Margin="16,0">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <StackPanel Spacing="12" Padding="0,4,0,16">
+                                <TextBlock Text="AUDIO TRACK" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" />
+                                <ComboBox ItemsSource="{Binding AudioTracks}" SelectedItem="{Binding SelectedAudioTrack, Mode=TwoWay}" DisplayMemberPath="DisplayName" HorizontalAlignment="Stretch" />
+                                <TextBlock Text="SUBTITLE TRACK" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" Margin="0,8,0,0" />
+                                <ComboBox ItemsSource="{Binding SubtitleTracks}" SelectedItem="{Binding SelectedSubtitleTrack, Mode=TwoWay}" DisplayMemberPath="DisplayName" HorizontalAlignment="Stretch" />
+                                <CheckBox Content="Show subtitles" IsChecked="{Binding SubtitlesVisible, Mode=TwoWay}" />
+                                <Button Content="Load subtitle..." Click="LoadSubtitle_Click" HorizontalAlignment="Stretch" />
+                                <Button Content="Search online…" Click="SearchSubtitles_Click" HorizontalAlignment="Stretch" />
+                                <TextBlock Text="AUDIO FILTER" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" Margin="0,8,0,0" />
+                                <ComboBox ItemsSource="{Binding AudioFilters}" SelectedItem="{Binding SelectedAudioFilter, Mode=TwoWay}" DisplayMemberPath="Name" HorizontalAlignment="Stretch" />
+                                <TextBlock Text="AUDIO DELAY" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" Margin="0,8,0,0" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Content="-0.5s" Click="AudioDelayDown_Click" HorizontalAlignment="Stretch" />
+                                    <TextBlock Grid.Column="1" Text="{Binding AudioDelayText}" VerticalAlignment="Center" Foreground="{ThemeResource SubtleTextBrush}" />
+                                    <Button Grid.Column="2" Content="+0.5s" Click="AudioDelayUp_Click" HorizontalAlignment="Stretch" />
+                                </Grid>
+                                <TextBlock Text="SUBTITLE DELAY" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" Margin="0,8,0,0" />
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Content="-0.5s" Click="SubtitleDelayDown_Click" HorizontalAlignment="Stretch" />
+                                    <TextBlock Grid.Column="1" Text="{Binding SubtitleDelayText}" VerticalAlignment="Center" Foreground="{ThemeResource SubtleTextBrush}" />
+                                    <Button Grid.Column="2" Content="+0.5s" Click="SubtitleDelayUp_Click" HorizontalAlignment="Stretch" />
+                                </Grid>
+                                <TextBlock Text="PLAYBACK SPEED" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" Margin="0,8,0,0" />
+                                <Grid>
+                                    <Slider Minimum="0.25" Maximum="4" StepFrequency="0.05" Value="{Binding PlaybackSpeed, Mode=TwoWay}" />
+                                    <TextBlock Text="{Binding SpeedText}" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="{ThemeResource SubtleTextBrush}" />
+                                </Grid>
+                                <Button Content="Save screenshot (Ctrl+S)" Command="{Binding ScreenshotCommand}" HorizontalAlignment="Stretch" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </PivotItem>
+                    <PivotItem Header="Info" Margin="16,0">
+                        <StackPanel Spacing="12" Padding="0,4,0,16">
+                            <TextBlock Text="VIDEO" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" />
+                            <Grid>
+                                <TextBlock Text="Resolution" />
+                                <TextBlock Text="{Binding ResolutionText}" HorizontalAlignment="Right" Foreground="{ThemeResource SubtleTextBrush}" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="Frame rate" />
+                                <TextBlock Text="{Binding FrameRateText}" HorizontalAlignment="Right" Foreground="{ThemeResource SubtleTextBrush}" />
+                            </Grid>
+                            <Grid>
+                                <TextBlock Text="Video codec" />
+                                <TextBlock Text="{Binding VideoCodecText}" HorizontalAlignment="Right" Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <TextBlock Text="AUDIO" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" Margin="0,8,0,0" />
+                            <Grid>
+                                <TextBlock Text="Audio codec" />
+                                <TextBlock Text="{Binding AudioCodecText}" HorizontalAlignment="Right" Foreground="{ThemeResource SubtleTextBrush}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                            <TextBlock Text="FILE" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" Margin="0,8,0,0" />
+                            <Grid>
+                                <TextBlock Text="Size" />
+                                <TextBlock Text="{Binding FileSizeText}" HorizontalAlignment="Right" Foreground="{ThemeResource SubtleTextBrush}" />
+                            </Grid>
+                        </StackPanel>
+                    </PivotItem>
+                </Pivot>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2" Padding="20,14" Background="{ThemeResource PanelBackgroundBrush}" BorderBrush="#FF2D2D33" BorderThickness="0,1,0,0">
+            <StackPanel Spacing="12">
+                <InfoBar IsOpen="{Binding HasError}" Severity="Error" Message="{Binding ErrorMessage}" IsClosable="False" />
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding PositionText}" Foreground="{ThemeResource SubtleTextBrush}" VerticalAlignment="Center" />
+                    <Slider Grid.Column="1" Minimum="0" Maximum="1000" Value="{Binding Position, Mode=TwoWay}" StepFrequency="1" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding DurationText}" Foreground="{ThemeResource SubtleTextBrush}" VerticalAlignment="Center" />
+                </Grid>
+                <Grid>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+                        <Button Command="{Binding PreviousCommand}" Style="{ThemeResource SubtleButtonStyle}" ToolTipService.ToolTip="Previous">
+                            <SymbolIcon Symbol="Previous" />
+                        </Button>
+                        <Button Command="{Binding StopCommand}" Style="{ThemeResource SubtleButtonStyle}" ToolTipService.ToolTip="Stop">
+                            <SymbolIcon Symbol="Stop" />
+                        </Button>
+                        <Button Command="{Binding TogglePauseCommand}" MinWidth="104" ToolTipService.ToolTip="Play / pause (Space)">
+                            <TextBlock Text="{Binding PlayPauseLabel}" TextAlignment="Center" />
+                        </Button>
+                        <Button Command="{Binding NextCommand}" Style="{ThemeResource SubtleButtonStyle}" ToolTipService.ToolTip="Next">
+                            <SymbolIcon Symbol="Next" />
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" VerticalAlignment="Center">
+                        <SymbolIcon Symbol="Volume" />
+                        <Slider Width="140" Minimum="0" Maximum="100" Value="{Binding Volume, Mode=TwoWay}" />
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

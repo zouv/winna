@@ -1,0 +1,35 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Runtime output
+.runtime/
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.vs/
+*.swp
+.DS_Store
+Thumbs.db
+
+# AI local sessions
+.claude/settings.local.json
+.claude/worktrees/
+.codex/
+.opencode/
+
+# .NET
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+*.suo
+
+# Packages and downloaded native dependencies
+dist/
+deps/libmpv/*
+!deps/libmpv/README.md

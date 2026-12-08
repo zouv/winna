@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Winna.App/Winna.App.csproj" />
+    <Project Path="src/Winna.Cli/Winna.Cli.csproj" />
+    <Project Path="src/Winna.Core/Winna.Core.csproj" />
+    <Project Path="src/Winna.Playback/Winna.Playback.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Winna.Core.Tests/Winna.Core.Tests.csproj" />
+  </Folder>
+</Solution>

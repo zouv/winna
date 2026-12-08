@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$(BaseTfm)</TargetFramework>
+    <AssemblyName>winna-cli</AssemblyName>
+    <RootNamespace>Winna.Cli</RootNamespace>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Winna.Core\Winna.Core.csproj" />
+  </ItemGroup>
+</Project>
