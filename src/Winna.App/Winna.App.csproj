@@ -6,6 +6,7 @@
     <RootNamespace>Winna.App</RootNamespace>
     <AssemblyName>Winna</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\..\docs\icons\winna.ico</ApplicationIcon>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
@@ -15,6 +16,13 @@
   <ItemGroup>
     <ProjectReference Include="..\Winna.Core\Winna.Core.csproj" />
     <ProjectReference Include="..\Winna.Playback\Winna.Playback.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\..\docs\icons\winna.ico">
+      <Link>winna.ico</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup>
     <Content Include="..\..\deps\libmpv\*.dll">

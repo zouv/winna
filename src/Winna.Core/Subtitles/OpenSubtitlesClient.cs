@@ -134,7 +134,7 @@ public sealed class OpenSubtitlesClient : ISubtitleProvider
     private void AddHeaders(HttpRequestMessage request)
     {
         request.Headers.TryAddWithoutValidation("Api-Key", apiKey);
-        request.Headers.TryAddWithoutValidation("User-Agent", "Winna/0.1.0");
+        request.Headers.TryAddWithoutValidation("User-Agent", "Winna/0.1.1");
     }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)

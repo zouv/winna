@@ -47,6 +47,7 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 | `src/Winna.Core/Subtitles/` | OpenSubtitles 客户端、模型、响应与 ZIP 安全解析 | 改在线字幕服务 |
 | `src/Winna.Core/Activation/MediaSourceResolver.cs` | `winna://` URL 解析 | 改协议激活 |
 | `scripts/RegisterIntegration.ps1` | 当前用户协议 / Open With 注册 | 改系统集成部署 |
+| `docs/icons/` | 唯一 SVG 源、PNG/ICO 产物与 `_build.py` | 改产品图标 |
 | `src/Winna.Cli/Program.cs` | CLI 参数转发与开发版主程序定位 | 改命令行入口 |
 | `src/Winna.Core/CommandLine/` | CLI 参数解析与测试契约 | 改命令行选项 |
 | `src/Winna.App/SettingsWindow.xaml*` | 基础播放 / 界面设置窗口 | 改设置 UI |

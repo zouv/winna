@@ -22,6 +22,7 @@
 - [x] `winna://` 协议解析与 HKCU 注册 / 卸载脚本。
 - [x] 播放列表追加 / 删除、拖放追加、音视频延迟、字幕字号 / 位置、媒体信息面板。
 - [x] `dev.bat` / `package.bat` 与 `dist\release\unpack` + zip + manifest + SHA256SUMS 打包规范。
+- [x] Winna SVG/PNG/7 帧 ICO 图标，已接入 EXE 嵌入、运行窗口和文件关联。
 - [ ] 在线字幕真实 API Key 端到端验证（客户端用模拟 HTTP 测试覆盖）。
 - [ ] 设置窗口 / 迷你播放器 / 在线字幕窗口的完整交互截图验收。
 - [ ] P0-2：mpv event / observe_property、视频滤镜和更完整字幕行为。
@@ -49,8 +50,9 @@
 
 - 43 个 Core 测试覆盖时间 / 媒体信息格式化、标题、章节、设置、历史、CLI、协议解析、OpenSubtitles 响应和 ZIP 路径安全。
 - `dev.bat`：仓库内实例强关、独立 `[Dev]` 单实例、构建启动与失败暂停路径已实测成功路径；`package.bat`：非交互拒绝强杀、环境变量确认、事务发布已实测。
-- 发布目录 `dist\release\unpack` + `Winna_0.1.0_x64-unpack.zip` + `SHA256SUMS.txt`；524 个 zip 条目与 unpack 一致，无 PDB，manifest 无 PDB；SHA256 匹配。
+- 发布目录 `dist\release\unpack` + `Winna_0.1.1_x64-unpack.zip` + `SHA256SUMS.txt`；zip 包含 XBF/PRI/图标，无 PDB，manifest 版本 0.1.1；SHA256 匹配。
 - 已修复 publish 遗漏 `Winna.pri` / `*.xbf` 导致发布版双击崩溃；发布版实测启动、响应、正常关闭。
+- 图标：`docs/icons/winna.svg` 生成 8 个 PNG 与 7 帧 ICO；EXE 嵌入图标可提取，运行窗口大/小图标句柄非零。
 - 章节 / 音频滤镜 / D3D11 WARP harness 通过；SMTC 启停无异常日志。
 
 ## 本任务决策（Decisions）

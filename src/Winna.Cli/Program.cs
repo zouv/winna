@@ -10,7 +10,7 @@ if (options.ShowHelp || args.Length == 0)
 
 if (options.ShowVersion)
 {
-    Console.WriteLine("Winna 0.1.0");
+    Console.WriteLine("Winna 0.1.1");
     return 0;
 }
 

@@ -31,8 +31,10 @@ if (-not (Test-Path $resolvedApp)) {
 
 $progIdKey = Join-Path $classes $progId
 New-Item -Path (Join-Path $progIdKey 'shell\open\command') -Force | Out-Null
+New-Item -Path (Join-Path $progIdKey 'DefaultIcon') -Force | Out-Null
 Set-ItemProperty -Path $progIdKey -Name '(default)' -Value 'Winna media file'
 Set-ItemProperty -Path (Join-Path $progIdKey 'shell\open\command') -Name '(default)' -Value ('"' + $resolvedApp + '" "%1"')
+Set-ItemProperty -Path (Join-Path $progIdKey 'DefaultIcon') -Name '(default)' -Value ('"' + $resolvedApp + '",0')
 
 $protocolKey = Join-Path $classes 'winna'
 New-Item -Path (Join-Path $protocolKey 'shell\open\command') -Force | Out-Null

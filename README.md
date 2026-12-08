@@ -1,12 +1,16 @@
 # Winna
 
+<p align="center">
+  <img src="docs/icons/winna-128.png" width="112" height="112" alt="Winna icon">
+</p>
+
 > 源码仓库：<https://github.com/zouv/winna>
 
 一款基于 **libmpv** 的现代 Windows 媒体播放器，UI、功能与交互设计以 [IINA](https://github.com/iina/iina) 为参考。Winna 是独立的 Windows 实现，不是 IINA 官方版本。
 
 ## 当前状态
 
-已交付 **0.1.0 基础版及第一批视频能力**：
+已交付 **0.1.1 开发版**：
 
 - WinUI 3 深色主窗口、D3D11 + SwapChainPanel 原生视频渲染与 WARP 回退。
 - 文件多选、启动参数、拖放、播放列表、全屏及常用键盘控制。

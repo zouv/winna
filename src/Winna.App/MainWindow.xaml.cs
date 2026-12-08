@@ -29,6 +29,7 @@ public sealed partial class MainWindow : Window
         ViewModel = new MainViewModel(DispatcherQueue);
         Root.DataContext = ViewModel;
         Title = ViewModel.WindowTitle;
+        TrySetWindowIcon();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1100, 720));
         Root.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(Root_KeyDown), true);
         ViewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -257,6 +258,22 @@ public sealed partial class MainWindow : Window
         }
 
         e.Handled = true;
+    }
+
+    private void TrySetWindowIcon()
+    {
+        var iconPath = Path.Combine(AppContext.BaseDirectory, "winna.ico");
+        try
+        {
+            if (File.Exists(iconPath))
+            {
+                AppWindow.SetIcon(iconPath);
+            }
+        }
+        catch (Exception exception)
+        {
+            AppLog.Error("Window.Icon", exception);
+        }
     }
 
     private void ToggleFullscreen()
