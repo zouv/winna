@@ -4,64 +4,69 @@
 
 ## 状态快照
 
-- **最近更新**：2026-12-08
-- **整体状态**：🚧 持续开发中；视频、章节、设置、历史、CLI、单实例、SMTC、在线字幕、协议与迷你播放器已落地；插件、OSC、缩略图、安装器仍待实现
+- **最近更新**：2026-12-09
+- **整体状态**：🚧 持续开发中；视频、章节、设置、历史、CLI、单实例、SMTC、在线字幕、协议、迷你播放器、标准应用标题栏与播放栏已落地；插件、缩略图、完整设置页、安装器仍待实现
 - **工作分支**：main
-- **最后验证状态**：Release 构建 ✅；43 个 Core 测试 ✅；发布版包含 XBF/PRI 并可直接启动 / 关闭 ✅；`dev.bat` 强关仓库实例并启动 `[Dev]` ✅；`package.bat` 非交互占用保护 ✅；`WINNA_FORCE_CLOSE=1` 打包 ✅；发布目录 / manifest / zip 无 PDB 且 SHA 匹配 ✅；严格文档检查 ✅
+- **最后验证状态**：`sh manager.sh verify` ✅（Release 构建 0 警告、43 个 Core 测试通过、严格文档检查通过）；无头 smoke 确认自定义 chrome（right inset=0）、标题栏显隐不改变 Root 尺寸、自绘最大化 / 还原、AutoHide 开关语义、设置窗口在主窗口内居中、工具栏显示时进度条位于栏顶（Bottom=43）、隐藏时回到底部、停止回到欢迎页、`SetWindowPos` 可移动窗口；桌面当前处于锁屏（LogonUI 运行），真实鼠标拖动验收待解锁后补做
 
 ## 当前任务（In Progress）
 
-- **目标**：按 ROADMAP 继续补齐未完成内容，不虚报完整移植。
-- **范围 / 涉及文件**：P0-2 事件化 / 完整字幕、P0-3 OSC 与缩略图、P1-2 插件、P1-4 安装与更新；按 ARCH §0.5 读取。
-- **完成定义**：构建 / 测试 / 真实样本通过，文档同步，不能只靠编译冒充功能完成。
+标准应用标题栏与播放栏改造已实现，等待解锁桌面后做真实交互验收。
 
 ## 进行中（子步骤 / 半成品）
 
-- [x] SMTC 元数据 / 播放控制 / 进度同步与关闭释放。
-- [x] OpenSubtitles 客户端、ZIP 安全解压、搜索窗口（需 `WINNA_OPENSUBTITLES_API_KEY`）。
-- [x] `winna://` 协议解析与 HKCU 注册 / 卸载脚本。
-- [x] 播放列表追加 / 删除、拖放追加、音视频延迟、字幕字号 / 位置、媒体信息面板。
-- [x] `dev.bat` / `package.bat` 与 `dist\release\unpack` + zip + manifest + SHA256SUMS 打包规范。
-- [x] Winna SVG/PNG/7 帧 ICO 图标，已接入 EXE 嵌入、运行窗口和文件关联。
+- [x] IINA 风格主窗口：全出血视频、浮动 OSC、右侧覆盖式图标侧边栏、欢迎页、深色标题栏。
+- [x] OSC 自动隐藏、静音、播放列表 / 快捷设置联动、URL 对话框。
+- [x] 侧边栏滑入 / 滑出、Tab 切换、打开时欢迎页 / 标题 / OSC 自动避让。
+- [x] 常驻右上角侧边栏 / 快捷设置入口，关闭侧边栏（含无媒体欢迎页）后仍可重新打开。
+- [x] 标准应用标题栏改为悬停覆盖层：不挤压播放区域；`SetBorderAndTitleBar(true,false)` 移除系统标题栏后自绘最小化 / 最大化 / 关闭。
+- [x] 自绘窗口命令：42 / 42 / 46 × 40，常态清晰，深色悬停，关闭红色悬停；最大化图标与名称同步。
+- [x] 应用图标菜单：从图标下方左对齐弹出；打开文件 / URL、最近打开（二级菜单）、关于、设置、退出；左键 / 右键 / ArrowDown。
+- [x] 关于对话框：版本号右侧显示 @zouv。
+- [x] 播放面板底部常驻进度条（可点击 / 拖动跳转）；工具栏显示时进度条移到工具栏顶部且工具栏贴底，隐藏时回到底部。
+- [x] 播放工具栏新增停止按钮，停止后回到欢迎页。
+- [x] 媒体文件名移到标题栏正中；播放区域不再显示标题覆盖层。
+- [x] 快捷设置改为 Auto-hide playback toolbar / Auto-hide title bar：默认勾选（随鼠标显隐），取消勾选时常驻显示。
+- [x] 右上角侧边栏 / 快捷设置工具：初始隐藏，只在可见区域右侧 100px 内显示，移开立即淡出。
+- [x] 拖动重做：PointerPressed 即捕获指针，移动超过 4px 后按 `SetWindowPos` 移动窗口；播放区、欢迎页空白区与标题栏同步；拖动期间暂停隐藏计时器。
+- [x] 应用图标菜单“设置…”打开时，设置窗口在主窗口内居中显示。
+- [x] 拖放新视频到播放区会替换播放列表并立即播放。
+- [x] 应用图标底部进度条改为满进度并重新生成 PNG / ICO。
+- [ ] 解锁桌面后截图验收标题栏悬停、窗口命令样式、AutoHide 开关、菜单、真实鼠标拖动与拖放行为。
 - [ ] 在线字幕真实 API Key 端到端验证（客户端用模拟 HTTP 测试覆盖）。
 - [ ] 设置窗口 / 迷你播放器 / 在线字幕窗口的完整交互截图验收。
 - [ ] P0-2：mpv event / observe_property、视频滤镜和更完整字幕行为。
-- [ ] P0-3：OSC 布局、缩略图、完整设置页。
+- [ ] P0-3：缩略图预览、播放栏位置自定义、完整设置页。
 - [ ] P1-2：插件宿主与商店；P1-4：安装器、自动更新、签名。
 
 ## 待验收（代码已完成，等用户确认）
 
+- **标准标题栏 / 播放栏改造**：验收看点——标题栏以覆盖层悬停显示，显隐时播放区域不缩放、不闪动；左侧应用图标 + Winna + v0.1.1，整条标题栏中间显示播放中的文件名，菜单从图标下方左对齐弹出，“最近打开”二级菜单，另有“关于…”对话框显示版本 + @zouv；右侧自绘最小化 / 最大化 / 关闭常态清晰、深色悬停、关闭红色悬停；快捷设置中 Auto-hide 两个开关默认勾选，取消勾选后工具栏 / 标题栏常驻；工具栏显示时进度条位于工具栏顶部、工具栏贴住窗口底边，隐藏时进度条回到窗口底部；工具栏含停止按钮，停止后回欢迎页；右上角工具只在右侧 100px 内出现；视频区与欢迎页空白区域按住左键移动即拖动窗口，标题栏同样可拖；拖入新媒体立即替换播放列表；应用菜单设置窗口在主窗口内居中。
+- **IINA 风格主窗口**：验收看点——全出血视频；右侧半透明图标侧边栏可滑入 / 滑出并在打开时让出播放栏与欢迎页；右上角常驻侧边栏 / 快捷设置入口；六个 Tab 可切换；齿轮打开快捷设置；静音与 Open URL 可用。
 - **媒体与系统集成第二批**：SMTC、在线字幕、协议注册、延迟、播放列表与 Info 面板。启动和关闭已验证，部分新窗口需交互桌面截图确认。
 
 ## 阻塞 / 待决策（Blockers）
 
-- 当前桌面会话的鼠标 / 屏幕捕获可能不可用；窗口回归需结合进程状态、日志与无窗口 harness，不能以黑截图判定。
+- 当前桌面已锁定（LogonUI 进程运行），PrintWindow / 屏幕截图只能得到黑色或蓝色锁屏，且无法真实点击；标题栏与播放栏的视觉 / 交互验收需解锁后补做。
+- 当前会话的 Git Bash 安装缺少 `C:\Program Files\Git\usr\bin\bash.exe`（`bin\bash.exe` 仍在），导致 `manager.sh` / `check-docs.sh` 在最后一次代码验证之后无法再次运行；最后一次完整 verify 在故障前已通过。修复 Git Bash 后可再跑一次 `sh manager.sh verify`。
+- 桌面会话的鼠标 / 屏幕捕获可能不稳定，窗口回归需结合进程状态、日志与无窗口 harness，不能以黑截图判定。
 - 在线字幕需要真实 OpenSubtitles API Key 才能做网络端到端验证；不得把密钥写入仓库、日志或设置。
 - Windows App SDK 1.7 与当前 .NET SDK PRI 不兼容，保持 1.8。
 
 ## 下一步（Next Steps）
 
-1. 交互桌面可用时验证：Tracks 在线字幕窗口、SMTC 媒体浮层、Settings 字幕样式、播放列表 Add/Remove、Ctrl+M、F11、关闭。
-2. P0-2：把属性轮询迁移到 `observe_property`，补充视频滤镜与字幕样式边界。
-3. P0-3：设计并实现 OSC 自动隐藏与缩略图预览；再按 ADR 引入插件宿主。
-4. 收尾时运行 `sh manager.sh verify` 和 `sh manager.sh package`。
+1. 解锁交互桌面后按「待验收」实测：真实鼠标按住拖动（标题栏 / 播放区 / 欢迎页空白区）、标题栏悬停显隐与自绘命令样式、标题栏居中文件名、应用图标菜单与关于、AutoHide 两个开关、停止回欢迎页、进度条在栏顶 / 窗口底之间切换、工具栏即时淡出、右上角工具 100px 显隐、设置窗口居中、拖放替换播放列表。
+2. 用户验收主窗口布局与交互；需要微调时只改 `MainWindow.xaml*`、`Styles/IinaTheme.xaml` 与对应 ViewModel 状态。
+3. P0-2：把属性轮询迁移到 `observe_property`，补充视频滤镜与字幕样式边界。
+4. P0-3：缩略图预览、播放栏位置自定义与完整设置页。
+5. 收尾时运行 `sh manager.sh verify`、`sh check-docs.sh --strict` 和 `sh manager.sh package`。
 
 ## 本任务验证（Verify）
 
-- 43 个 Core 测试覆盖时间 / 媒体信息格式化、标题、章节、设置、历史、CLI、协议解析、OpenSubtitles 响应和 ZIP 路径安全。
-- `dev.bat`：仓库内实例强关、独立 `[Dev]` 单实例、构建启动与失败暂停路径已实测成功路径；`package.bat`：非交互拒绝强杀、环境变量确认、事务发布已实测。
-- 发布目录 `dist\release\unpack` + `Winna_0.1.1_x64-unpack.zip` + `SHA256SUMS.txt`；zip 包含 XBF/PRI/图标，无 PDB，manifest 版本 0.1.1；SHA256 匹配。
-- 已修复 publish 遗漏 `Winna.pri` / `*.xbf` 导致发布版双击崩溃；发布版实测启动、响应、正常关闭。
-- 图标：`docs/icons/winna.svg` 生成 8 个 PNG 与 7 帧 ICO；EXE 嵌入图标可提取，运行窗口大/小图标句柄非零。
-- 章节 / 音频滤镜 / D3D11 WARP harness 通过；SMTC 启停无异常日志。
-
-## 本任务决策（Decisions）
-
-- 在线字幕只从环境变量取 API Key；下载限制 25 MiB、单字幕 10 MiB、只接受字幕扩展名并展平 ZIP 路径。
-- 文件关联只写 HKCU 的 OpenWithProgids，不修改受保护的 Windows UserChoice 默认关联。
-- SMTC 只发命令回 UI 线程，不直接操作 libmpv。
-- `dev.bat` / `package.bat` 只强制关闭 `ExecutablePath` 位于本仓库内的 `Winna.exe`；安装在其他位置的实例不受影响。`dev` 使用 `WINNA_INSTANCE_SUFFIX=dev` 独立单实例。
-- 打包使用 `.runtime/staging/package/release`，成功后隔离并替换 `dist/release`；失败保留旧发布目录。非 TTY 下拒绝交互强杀，可用 `WINNA_FORCE_CLOSE=1` 显式确认。
+- Debug / Release 构建通过；43 个 Core 测试通过；严格文档检查通过。
+- 无头 UI smoke（临时注入已移除）：`customChrome=True` 且 right inset=0；标题栏显隐前后 Root 尺寸均为 1084×712；`AutoHide=false` 时工具栏 `Opacity=1/Visible`、标题栏 `Visible`，`AutoHide=true` 时工具栏 `Opacity=0`、标题栏 `Collapsed`；应用图标 MenuFlyout 无异常；`TitleBarTitle` 为当前文件名；SetWindowPos 可移动窗口；工具栏显示时 `BottomSeekBar.Margin.Bottom=43`（等于栏高）、`OscPanel.Margin.Bottom=0`，隐藏时回到 0；设置窗口 560×620 在主窗口 1100×720 内居中（556,336）；停止后 `TitleBarTitle` 为空、`PlaceholderVisibility=Visible`、工具栏折叠。
+- 图标：`winna.svg` 底部进度条改为满进度，已重新生成 8 个 PNG 与 7 帧 ICO。
+- 因桌面锁屏（LogonUI 运行），真实鼠标拖动、标题栏悬停视觉效果、命令悬停配色、菜单 / 关于、拖放的实际截图 / 交互尚未验收；解锁后按待验收看点补做。
 
 ## 待解问题 / 给用户的提问（Open Questions）
 

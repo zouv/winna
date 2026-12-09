@@ -24,7 +24,7 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 |---|---|---|---|
 | 改播放命令 / 轨道 / 状态 | `src/Winna.Core/Playback/`、`src/Winna.Playback/` | XAML、脚本 | §2.1、§3 |
 | 改视频渲染 | `Controls/VideoSurface.cs`、`MpvPlayer` 渲染方法、`Native/LibMpvRender.cs` | 设置存储、打包 | §2.2、§7 |
-| 改主窗口 / 交互 | `MainWindow.xaml*`、`ViewModels/MainViewModel.cs` | 原生 P/Invoke | §2.3 |
+| 改主窗口 / 交互 | `MainWindow.xaml*`、`ViewModels/MainViewModel.cs`、`Styles/IinaTheme.xaml`、`App.xaml` | 原生 P/Invoke | §2.3 |
 | 改设置 / 历史 | Core 的 `Settings/`、`HistoryStore`、MainViewModel、对应测试 | 渲染绑定 | §2.4 |
 | 改构建 / 依赖 / 发布 | `manager.sh`、`scripts/`、`Directory.*.props`、App csproj | 业务逻辑 | §6 |
 
@@ -38,8 +38,10 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 | `src/Winna.Playback/MpvPlayer.cs` | 播放命令、轨道、截图、状态轮询、D3D11 render context | 改 libmpv 行为 |
 | `src/Winna.Playback/Native/` | libmpv 解析、P/Invoke、渲染参数与内存管理 | 改原生 ABI |
 | `src/Winna.App/Controls/VideoSurface.cs` | D3D11 设备、交换链、渲染线程、WARP 回退 | 改视频显示 |
-| `src/Winna.App/MainWindow.xaml*` | 主窗口、Playlist / History / Tracks、快捷键、全屏、拖放 | 改窗口交互 |
-| `src/Winna.App/ViewModels/` | UI 状态、轨道选择、断点续播、命令 | 改交互逻辑 |
+| `src/Winna.App/MainWindow.xaml*` | 悬停显示的标准标题栏覆盖层、自绘窗口命令、全出血视频、底部进度条与播放工具栏、右侧覆盖式图标侧边栏、欢迎页、快捷键、全屏、拖放、按住拖动 | 改窗口交互与 IINA 风格布局 |
+| `src/Winna.App/Styles/IinaTheme.xaml` | OSC / 侧边栏按钮、滑块、卡片与半透明按钮样式 | 改控件视觉 |
+| `src/Winna.App/App.xaml` | 应用深色主题、面板 / 强调色 / 欢迎页画刷 | 改全局配色 |
+| `src/Winna.App/ViewModels/` | UI 状态、轨道选择、断点续播、命令、静音与图标状态 | 改交互逻辑 |
 | `src/Winna.App/AppLog.cs` | 本地错误与关键生命周期日志 | 改诊断 |
 | `src/Winna.App/SingleInstanceCoordinator.cs` | 会话级 Mutex + 命名管道媒体转发 | 改启动 / 单实例 |
 | `src/Winna.App/MediaSessionService.cs` | Windows SMTC 元数据、进度与媒体键 | 改系统媒体集成 |
@@ -83,9 +85,21 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 |---|---|---|
 | 打开文件 / 启动参数 | `OpenFiles_Click`、`App.OnLaunched` | 多文件替换播放列表 |
 | 全屏 / 迷你播放器 | `ToggleFullscreen`、`ToggleMiniPlayer`、`Root_KeyDown` | F11、Ctrl+M，`CompactOverlay` |
-| 拖放 | `ContentArea_DragOver`、`ContentArea_Drop` | 仅接受 StorageItems |
-| 轨道 / 章节 / 历史面板 | `RefreshTracksAsync`、`RefreshChaptersAsync`、`OpenHistoryItemAsync` | Pivot 在 MainWindow.xaml |
-| 设置窗口 | `Settings_Click`、`SettingsWindow` | 与主 ViewModel 共享设置属性 |
+| 标准应用标题栏 | `AppTitleBar`、`TitleBarDragRegion`、`ConfigureCustomChrome`、`UpdateTitleBarVisibility` | 40px 覆盖层；品牌块左、媒体文件名居中、自绘命令右；悬停显隐不挤压播放区 |
+| 窗口命令 | `Minimize_Click`、`MaximizeRestore_Click`、`CloseWindow_Click`、`UpdateMaximizeRestoreVisual` | 42 / 42 / 46 × 40；深色悬停，关闭红色；最大化图标随 `IsZoomed` 切换 |
+| 应用图标菜单 / 最近打开 / 关于 | `AppIconButton`、`ShowAppMenu`、`AppMenuFlyout_Opening`、`RecentMenu`、`About_Click` | 菜单在图标下方左对齐；左键 / 右键 / ArrowDown 打开；最近 10 条 |
+| 播放进度条 / 工具栏 | `BottomSeekBar_PointerPressed/Moved/Released`、`UpdateSeekBarPosition`、`OscPanel`、`Root_PointerMoved/Exited` | 进度条常驻；工具栏显示时进度条移到工具栏顶部、工具栏贴底，隐藏时回窗口底部 |
+| 工具栏 / 标题栏自动隐藏 | `AutoHidePlaybackBar`、`AutoHideTitleBar`、`UpdatePlaybackBarVisibility`、`UpdateTitleBarVisibility` | 快捷设置 Video 面板勾选；默认勾选（自动隐藏），取消勾选常驻 |
+| 右上角工具显隐 | `UpdateTopToolsVisibility`、`UpdateTopToolsFromPointer`、`TopToolsRevealWidth` | 初始隐藏；只在可见区域右侧 100px 出现，移开即淡出 |
+| 拖动窗口 | `VideoHost_PointerPressed/Moved`、`TitleBarDragRegion_PointerPressed/Moved`、`CapturePointer`、`SetWindowPos` | 按下即捕获指针；移动超过 4px 后按屏幕坐标移动窗口；欢迎页空白区与标题栏可用 |
+| 拖放 | `ContentArea_DragOver`、`ContentArea_Drop` | 仅接受 StorageItems；拖入即打开新媒体并替换播放列表 |
+| 轨道 / 章节 / 历史面板 | `RefreshTracksAsync`、`RefreshChaptersAsync`、`OpenHistoryItemAsync` | 右侧覆盖式侧边栏中的 Pane |
+| 侧边栏开合 / Tab 切换 | `UpdateSidebar`、`SelectSidebarPane`、`OpenSidebar`、`SidebarTab_Click` | 240ms 滑入 / 滑出；顶部固定让出 40px 标题栏 / 命令区 |
+| 侧边栏入口 | `TopTools`、`TopPlaylistToggle`、`TopQuickSettingsToggle` | 鼠标靠近右侧 100px 才出现；快捷设置用均衡器图标 |
+| 播放控件自动隐藏 | `ShowChrome`、`HideChrome`、`ScheduleChromeHide`、`OscPanel_PointerEntered` | 仅媒体存在时生效；按各自 AutoHide 设置处理工具栏与标题栏 |
+| 播放工具栏控件 | `StopCommand`、`PlaylistToggle_Click`、`QuickSettings_Click`、`Mute_Click`、`OpenUrl_Click` | 停止回到欢迎页；侧边栏 / 快捷设置联动；URL 用 ContentDialog |
+| 深色标题栏 | `TryEnableDarkTitleBar` | 自定义 chrome 失败回退时仍用 DWM 属性 20/19 |
+| 设置窗口 | `Settings_Click`、`SettingsWindow` | 与主 ViewModel 共享设置属性；打开时在主窗口内居中 |
 
 ### 2.4 设置与历史
 
@@ -142,5 +156,20 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 - SMTC 只镜像播放状态和发送 UI 线程命令；不直接调用 libmpv。
 - `sub-auto=fuzzy` 依赖 mpv 的本地字幕模糊匹配；在线字幕仍需独立的服务与额度配置。
 - 不用字符串拼接转义媒体路径；所有命令以独立 argv 项传递。
+- WinUI `RadioButton` 默认 `MinWidth=120` 会压过样式里的 `Width=38`，图标 Tab 必须显式 `MinWidth=0`；同理注意 ToggleButton / 其他控件的默认最小尺寸。
+- Windows 10 的标题栏不跟随 WinUI 深色主题；用 `DwmSetWindowAttribute(hwnd, 20/19, 1)` 开启沉浸式深色，否则会留下亮色非客户区。
+- 应用内 `AcrylicBrush` 在部分 Windows 10 / SwapChainPanel 场景会退回不透明 fallback；主窗口侧边栏与 OSC 改用带 alpha 的纯色画刷，保证能透出视频并保持文字可读。
+- 侧边栏是覆盖层而非布局列：打开时必须同时给欢迎页、顶部标题、播放栏与进度条设置右侧 inset，否则浮层会压住控件；`SidebarHost` 动画结束后再折叠。
+- 主窗口用 `OverlappedPresenter.SetBorderAndTitleBar(true,false)` 移除系统标题栏与命令按钮，再自绘标题栏；每次 `SetPresenter(Overlapped)` 后都要重新调用，否则系统标题栏会回来。API 失败时回退 `ExtendsContentIntoTitleBar` 并隐藏自绘命令。
+- 标题栏是覆盖层而非布局行：显隐只切 `Visibility`，不改变 Root 尺寸，否则播放画面会因 SwapChainPanel 重排闪烁。侧边栏固定 `Margin.Top=40` 让出标题栏高度；右上角工具固定在 48px。
+- 自绘窗口命令用 `IsZoomed` 判断最大化状态并同步图标与可访问名称；最小化 / 最大化 / 关闭分别走 `OverlappedPresenter` 与 `Close()`。
+- 菜单使用 `MenuAnchor` 的附加 Flyout + `AppMenuFlyout.ShowAt(AppTitleBar, FlyoutShowOptions{ Position=(0,32), BottomEdgeAlignedLeft })`；图标按钮在客户区，菜单在图标底部左对齐。
+- 窗口拖动不使用 `WM_NCLBUTTONDOWN` / 系统 caption：PointerPressed 时立即捕获指针，移动超过 4px 后按 `GetCursorPos` 屏幕坐标 + `SetWindowPos` 手动移动。内容区 Pointer 事件用 `AddHandler(..., handledEventsToo: true)` 注册；拖动期间停止标题栏 / 工具栏隐藏计时器。判重只排除按钮、列表、滑块等真实交互控件，不能把所有 `Control` 祖先一概排除。
+- 底部进度条与控制工具栏是两个独立层：进度条常驻，工具栏只切 Opacity / IsHitTestVisible，不能把进度条一起淡出。`AutoHidePlaybackBar` 关闭时工具栏在媒体存在期间常驻；`AutoHideTitleBar` 关闭时标题栏常驻。
+- `ShowChrome` / `HideChrome` 只在 `HasMedia` 时生效，并分别按 AutoHide 设置处理工具栏与标题栏；两者都关闭时不要启动隐藏计时器。取消勾选表示常驻，不是隐藏控件。
+- 媒体文件名显示在 `AppTitleBar` 中央的 `TitleBarTitle`，不要在播放区域再放一层标题覆盖层。
+- 判断“鼠标移出应用窗口”用 `GetCursorPos` + `GetWindowRect`，而不是仅依赖 XAML PointerExited：移到非客户区域、菜单打开时都不要隐藏。
+- 设置窗口打开时按主窗口位置与两者尺寸计算居中位置，再调用 `settingsWindow.AppWindow.Move`。
+- 播放工具栏显示时 `BottomSeekBar.Margin.Bottom` 等于 `OscPanel.ActualHeight`（进度条位于栏顶），`OscPanel.Margin.Bottom=0`；工具栏的 `SizeChanged` 要重新计算进度条位置。
 - IINA 用于设计 / 行为参考；不暗示官方出品，不复制商标图标。项目及衍生分发遵守 GPLv3。
 - 插件运行时尚未实现；未来必须保持权限隔离，Web 内容与核心 JS API 分开建模。
