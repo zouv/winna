@@ -6,9 +6,13 @@ public sealed record AppSettings
 
     public double PlaybackSpeed { get; init; } = 1;
 
-    public bool PlaylistVisible { get; init; } = true;
+    public bool PlaylistVisible { get; init; }
 
     public bool ResumePlayback { get; init; } = true;
+
+    public bool AutoHidePlaybackBar { get; init; } = true;
+
+    public bool AutoHideTitleBar { get; init; } = true;
 
     public int SubtitleFontSize { get; init; } = 55;
 

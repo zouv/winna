@@ -1,16 +1,38 @@
 <Application
     x:Class="Winna.App.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    RequestedTheme="Dark">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <ResourceDictionary Source="Styles/IinaTheme.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FF101012" />
+            <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#FF0E0E10" />
             <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#FF18181B" />
-            <SolidColorBrush x:Key="SubtleTextBrush" Color="#FF9E9EA7" />
-            <SolidColorBrush x:Key="AccentBrush" Color="#FF6E8CFF" />
+            <!-- IINA 的半透明深色面板：在 SwapChainPanel 之上也能正确透出视频 -->
+            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#E8161619" />
+            <SolidColorBrush x:Key="ChromeBackgroundBrush" Color="#EB1B1B1F" />
+            <SolidColorBrush x:Key="ChromeBorderBrush" Color="#26FFFFFF" />
+            <SolidColorBrush x:Key="SubtleTextBrush" Color="#99FFFFFF" />
+            <SolidColorBrush x:Key="DividerBrush" Color="#1AFFFFFF" />
+            <SolidColorBrush x:Key="AccentBrush" Color="#FF0A84FF" />
+            <!-- 标准标题栏：与侧边栏同为应用外壳表面 -->
+            <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="#FF17191D" />
+            <SolidColorBrush x:Key="TitleBarBorderBrush" Color="#FF2D323A" />
+            <SolidColorBrush x:Key="TitleBarTextBrush" Color="#FFEDEEF0" />
+            <SolidColorBrush x:Key="TitleBarMutedBrush" Color="#FF9BA3AD" />
+            <SolidColorBrush x:Key="TitleBarCommandBrush" Color="#FFC7CCD3" />
+            <SolidColorBrush x:Key="TitleBarFaintBrush" Color="#FF6B737D" />
+            <SolidColorBrush x:Key="TitleBarHoverBrush" Color="#FF2A2E35" />
+            <SolidColorBrush x:Key="TitleBarPressedBrush" Color="#FF343942" />
+            <SolidColorBrush x:Key="WindowCloseHoverBrush" Color="#FFE81123" />
+            <SolidColorBrush x:Key="WindowClosePressedBrush" Color="#FFC50F1F" />
+            <LinearGradientBrush x:Key="WelcomeBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#FF17171B" />
+                <GradientStop Offset="1" Color="#FF09090B" />
+            </LinearGradientBrush>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

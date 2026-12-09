@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"
      role="img" aria-labelledby="winna-title winna-description">
   <title id="winna-title">Winna</title>
-  <desc id="winna-description">A white play button on a dark glass disc with a cyan progress bar on a rounded navy tile.</desc>
+  <desc id="winna-description">A white play button on a dark glass disc above a fully filled cyan progress bar on a rounded navy tile.</desc>
   <defs>
     <linearGradient id="tile" x2="1" y2="1">
       <stop stop-color="#254a72"/>
@@ -39,8 +39,7 @@
   <circle cx="256" cy="238" r="146" fill="url(#disc)" stroke="url(#rim)" stroke-width="18"/>
   <path fill="url(#play)" d="M218 170C218 157 231 149 242 155L342 218C353 224 353 240 342 246L242 309C231 315 218 307 218 294Z"/>
 
-  <!-- A compact progress bar identifies Winna as a player rather than a generic launcher. -->
+  <!-- A fully filled progress bar identifies Winna as a player and keeps the base visually regular. -->
   <rect x="104" y="416" width="304" height="20" rx="10" fill="#0a1a31" stroke="#315b7e" stroke-width="4"/>
-  <rect x="106" y="418" width="232" height="16" rx="8" fill="url(#track)"/>
-  <circle cx="338" cy="426" r="16" fill="#67efc3" stroke="#0b1832" stroke-width="6"/>
+  <rect x="106" y="418" width="300" height="16" rx="8" fill="url(#track)"/>
 </svg>

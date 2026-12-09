@@ -29,11 +29,14 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private string? rendererError;
     private double position;
     private double volume = 100;
+    private double volumeBeforeMute = 100;
     private double playbackSpeed = 1;
     private bool updatingPosition;
     private bool updatingTrackSelection;
     private int currentIndex = -1;
-    private bool isPlaylistVisible = true;
+    private bool isPlaylistVisible;
+    private bool autoHidePlaybackBar = true;
+    private bool autoHideTitleBar = true;
     private bool subtitlesVisible = true;
     private MediaTrack? selectedAudioTrack;
     private MediaTrack? selectedSubtitleTrack;
@@ -55,6 +58,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         volume = settings.Volume;
         playbackSpeed = settings.PlaybackSpeed;
         isPlaylistVisible = settings.PlaylistVisible;
+        autoHidePlaybackBar = settings.AutoHidePlaybackBar;
+        autoHideTitleBar = settings.AutoHideTitleBar;
         subtitleFontSize = settings.SubtitleFontSize;
         subtitlePosition = settings.SubtitlePosition;
         foreach (var entry in historyStore.Entries)
@@ -138,11 +143,43 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         "dev",
         StringComparison.OrdinalIgnoreCase) ? " [Dev]" : string.Empty;
 
-    public string WindowTitle => (string.IsNullOrEmpty(state.MediaTitle) ? "Winna" : $"{state.MediaTitle} — Winna") + InstanceLabel;
+    public string ProductName => "Winna" + InstanceLabel;
+
+    public string WindowTitle => ProductName;
 
     public string MediaTitle => string.IsNullOrEmpty(state.MediaTitle) ? "Open something worth watching" : state.MediaTitle;
 
+    /// <summary>标题栏正中显示的媒体文件名；无媒体时为空。</summary>
+    public string TitleBarTitle => state.HasMedia ? state.MediaTitle : string.Empty;
+
     public string PlayPauseLabel => state.Status == PlaybackStatus.Playing ? "Pause" : "Play";
+
+    // Segoe MDL2 / Fluent 图标：播放 E768、暂停 E769、音量 E767、静音 E74F。
+    public string PlayPauseGlyph => state.Status == PlaybackStatus.Playing ? Glyph(0xE769) : Glyph(0xE768);
+
+    public string VolumeGlyph => volume <= 0.5 ? Glyph(0xE74F) : Glyph(0xE767);
+
+    private static string Glyph(int codePoint) => ((char)codePoint).ToString();
+
+    public Visibility MediaVisibility => state.HasMedia ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility LoadingVisibility =>
+        state.Status == PlaybackStatus.Loading ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility RecentVisibility => History.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    private static string VersionNumber
+    {
+        get
+        {
+            var version = typeof(MainViewModel).Assembly.GetName().Version;
+            return version is null ? string.Empty : $"{version.Major}.{version.Minor}.{version.Build}";
+        }
+    }
+
+    public string VersionText => $"Version {VersionNumber}";
+
+    public string AppVersionText => $"v{VersionNumber}";
 
     public string PositionText => TimeDisplay.Format(state.PositionSeconds);
 
@@ -206,6 +243,18 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
                 OnPropertyChanged(nameof(PlaylistVisibility));
             }
         }
+    }
+
+    public bool AutoHidePlaybackBar
+    {
+        get => autoHidePlaybackBar;
+        set => SetProperty(ref autoHidePlaybackBar, value);
+    }
+
+    public bool AutoHideTitleBar
+    {
+        get => autoHideTitleBar;
+        set => SetProperty(ref autoHideTitleBar, value);
     }
 
     public bool SubtitlesVisible
@@ -329,12 +378,33 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         get => volume;
         set
         {
-            if (!SetProperty(ref volume, value) || player is null)
+            var clamped = Math.Clamp(value, 0, 100);
+            if (!SetProperty(ref volume, clamped))
             {
                 return;
             }
 
-            _ = RunSafeAsync(() => player.SetVolumeAsync(value));
+            OnPropertyChanged(nameof(VolumeGlyph));
+            if (player is null)
+            {
+                return;
+            }
+
+            _ = RunSafeAsync(() => player.SetVolumeAsync(clamped));
+        }
+    }
+
+    /// <summary>IINA 的静音按钮行为：记住上一次音量，再次点击恢复。</summary>
+    public void ToggleMute()
+    {
+        if (volume > 0)
+        {
+            volumeBeforeMute = volume;
+            Volume = 0;
+        }
+        else
+        {
+            Volume = volumeBeforeMute > 0 ? volumeBeforeMute : 100;
         }
     }
 
@@ -549,6 +619,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             Volume = Volume,
             PlaybackSpeed = PlaybackSpeed,
             PlaylistVisible = IsPlaylistVisible,
+            AutoHidePlaybackBar = AutoHidePlaybackBar,
+            AutoHideTitleBar = AutoHideTitleBar,
             SubtitleFontSize = SubtitleFontSize,
             SubtitlePosition = SubtitlePosition,
         };
@@ -633,6 +705,8 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             {
                 History.Add(entry);
             }
+
+            OnPropertyChanged(nameof(RecentVisibility));
         }
         catch (Exception exception)
         {
@@ -781,10 +855,21 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         OnPropertyChanged(nameof(FileSizeText));
         OnPropertyChanged(nameof(WindowTitle));
         OnPropertyChanged(nameof(MediaTitle));
+        OnPropertyChanged(nameof(TitleBarTitle));
         OnPropertyChanged(nameof(PlayPauseLabel));
+        OnPropertyChanged(nameof(PlayPauseGlyph));
         OnPropertyChanged(nameof(PlaceholderVisibility));
         OnPropertyChanged(nameof(PositionText));
         OnPropertyChanged(nameof(DurationText));
+        if (previous.HasMedia != value.HasMedia)
+        {
+            OnPropertyChanged(nameof(MediaVisibility));
+        }
+
+        if (previous.Status != value.Status)
+        {
+            OnPropertyChanged(nameof(LoadingVisibility));
+        }
         if (refreshTracks)
         {
             _ = RunSafeAsync(RefreshTracksAsync);
