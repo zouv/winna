@@ -798,10 +798,16 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>按钮、列表、滚动条、滑块等交互控件上的按下不触发窗口拖动。</summary>
-    private static bool IsInteractiveSource(DependencyObject source)
+    private bool IsInteractiveSource(DependencyObject source)
     {
         for (var current = source; current is not null; current = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(current))
         {
+            // Root 之上还有 WinUI 窗口内部包装的 ScrollViewer，不能把窗口自身内容当成交互控件。
+            if (ReferenceEquals(current, Root))
+            {
+                return false;
+            }
+
             if (current is ButtonBase
                 or ListViewBase
                 or ListViewItem

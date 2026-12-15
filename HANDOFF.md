@@ -4,7 +4,7 @@
 
 ## 状态快照
 
-- **最近更新**：2026-12-09
+- **最近更新**：2026-12-15
 - **整体状态**：🚧 持续开发中；视频、章节、设置、历史、CLI、单实例、SMTC、在线字幕、协议、迷你播放器、标准应用标题栏与播放栏已落地；插件、缩略图、完整设置页、安装器仍待实现
 - **工作分支**：main
 - **最后验证状态**：`sh manager.sh verify` ✅（Release 构建 0 警告、43 个 Core 测试通过、严格文档检查通过）；无头 smoke 确认自定义 chrome（right inset=0）、标题栏显隐不改变 Root 尺寸、自绘最大化 / 还原、AutoHide 开关语义、设置窗口在主窗口内居中、工具栏显示时进度条位于栏顶（Bottom=43）、隐藏时回到底部、停止回到欢迎页、`SetWindowPos` 可移动窗口；桌面当前处于锁屏（LogonUI 运行），真实鼠标拖动验收待解锁后补做
@@ -63,6 +63,7 @@
 
 ## 本任务验证（Verify）
 
+- 2026-12-15 修复左键拖动：`IsInteractiveSource` 在 `Root` 停止，避免把 WinUI 窗口内部的 `ScrollViewer` 误判为交互控件；`VideoHost` 增加透明背景参与命中测试。真实鼠标实测初始状态标题栏 / 欢迎页空白区、暂停播放时标题栏 / 视频区拖动窗口均可用（Debug 构建 0 警告）。
 - Debug / Release 构建通过；43 个 Core 测试通过；严格文档检查通过。
 - 无头 UI smoke（临时注入已移除）：`customChrome=True` 且 right inset=0；标题栏显隐前后 Root 尺寸均为 1084×712；`AutoHide=false` 时工具栏 `Opacity=1/Visible`、标题栏 `Visible`，`AutoHide=true` 时工具栏 `Opacity=0`、标题栏 `Collapsed`；应用图标 MenuFlyout 无异常；`TitleBarTitle` 为当前文件名；SetWindowPos 可移动窗口；工具栏显示时 `BottomSeekBar.Margin.Bottom=43`（等于栏高）、`OscPanel.Margin.Bottom=0`，隐藏时回到 0；设置窗口 560×620 在主窗口 1100×720 内居中（556,336）；停止后 `TitleBarTitle` 为空、`PlaceholderVisibility=Visible`、工具栏折叠。
 - 图标：`winna.svg` 底部进度条改为满进度，已重新生成 8 个 PNG 与 7 帧 ICO。

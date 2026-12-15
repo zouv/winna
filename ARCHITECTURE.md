@@ -164,7 +164,7 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 - 标题栏是覆盖层而非布局行：显隐只切 `Visibility`，不改变 Root 尺寸，否则播放画面会因 SwapChainPanel 重排闪烁。侧边栏固定 `Margin.Top=40` 让出标题栏高度；右上角工具固定在 48px。
 - 自绘窗口命令用 `IsZoomed` 判断最大化状态并同步图标与可访问名称；最小化 / 最大化 / 关闭分别走 `OverlappedPresenter` 与 `Close()`。
 - 菜单使用 `MenuAnchor` 的附加 Flyout + `AppMenuFlyout.ShowAt(AppTitleBar, FlyoutShowOptions{ Position=(0,32), BottomEdgeAlignedLeft })`；图标按钮在客户区，菜单在图标底部左对齐。
-- 窗口拖动不使用 `WM_NCLBUTTONDOWN` / 系统 caption：PointerPressed 时立即捕获指针，移动超过 4px 后按 `GetCursorPos` 屏幕坐标 + `SetWindowPos` 手动移动。内容区 Pointer 事件用 `AddHandler(..., handledEventsToo: true)` 注册；拖动期间停止标题栏 / 工具栏隐藏计时器。判重只排除按钮、列表、滑块等真实交互控件，不能把所有 `Control` 祖先一概排除。
+- 窗口拖动不使用 `WM_NCLBUTTONDOWN` / 系统 caption：PointerPressed 时立即捕获指针，移动超过 4px 后按 `GetCursorPos` 屏幕坐标 + `SetWindowPos` 手动移动。内容区 Pointer 事件用 `AddHandler(..., handledEventsToo: true)` 注册；拖动期间停止标题栏 / 工具栏隐藏计时器。判重只排除按钮、列表、滑块等真实交互控件，不能把所有 `Control` 祖先一概排除；`IsInteractiveSource` 沿视觉树向上检查时必须在 `Root` 停止——`Root` 之上还有 WinUI 窗口内部包装的 `ScrollViewer`，继续向上会把所有点击都误判为交互控件。`VideoHost` 必须有 `Background="Transparent"`，否则播放时 `SwapChainPanel` 不参与命中测试，PointerPressed 会绕过它落到 `Root`。
 - 底部进度条与控制工具栏是两个独立层：进度条常驻，工具栏只切 Opacity / IsHitTestVisible，不能把进度条一起淡出。`AutoHidePlaybackBar` 关闭时工具栏在媒体存在期间常驻；`AutoHideTitleBar` 关闭时标题栏常驻。
 - `ShowChrome` / `HideChrome` 只在 `HasMedia` 时生效，并分别按 AutoHide 设置处理工具栏与标题栏；两者都关闭时不要启动隐藏计时器。取消勾选表示常驻，不是隐藏控件。
 - 媒体文件名显示在 `AppTitleBar` 中央的 `TitleBarTitle`，不要在播放区域再放一层标题覆盖层。
