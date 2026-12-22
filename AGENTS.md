@@ -32,7 +32,7 @@
 
 > 一句话区分：**ROADMAP = 计划与完成度**；**HANDOFF = 还在路上的活**；**CHANGELOG = 发布变更记录**。同一内容不在三处重复存放。
 > **`docs/` vs `ARCHITECTURE.md`**：前者给**人**看（怎么用 / 为什么 / 有什么坑）；后者给 **AI** 看（代码在哪 / 怎么连）。每类信息的去处见 §5.0。
-> **技能**（只在用户明确要求时使用，不自动触发；详见 `.claude/skills/<name>/SKILL.md`）：`doc-record`（「记进 docs」：把结论沉淀进 `docs/`）· `doc-audit`（「审一下文档」：查文档与代码的漂移）· `init-docs`（「初始化文档」：AI-INIT 没被执行时的手动入口）。
+> **技能**（只在用户明确要求时使用，不自动触发；详见 `.claude/skills/<name>/SKILL.md`）：`doc-record`（「记进 docs」：把结论沉淀进 `docs/`）· `doc-audit`（「审一下文档」：查文档与代码的漂移）· `init-docs`（「初始化文档」：AI-INIT 没被执行时的手动入口）· `release`（`/release X.Y.Z`：整套发版）。
 
 ### 入口加载约定
 
@@ -112,7 +112,7 @@
 - 构建：`sh manager.sh build`
 - 测试：`sh manager.sh test`
 - 交付前总检：`sh manager.sh verify`（Release 测试 + 构建 + 严格文档检查）
-- 打包：`sh manager.sh package`（自包含 win-x64 zip 与 SHA256，输出 `dist/release/`）
+- 打包：`sh manager.sh package`（自包含 win-x64 Release / Debug 包与 SHA256，输出 `dist/release/` 与 `dist/dev/`）
 - 清理：`sh manager.sh clean`
 - 文档检查：`sh manager.sh check-docs`
 
@@ -183,4 +183,4 @@
 
 > 自检：「新对话只读文档能否接力？」+「文档与代码是否一致？」两条都 yes 才算收工；收工前跑一次 `sh check-docs.sh`。
 
-<!-- vibe-coding-starter 2026-11-19.1 · 文档体系版本标记：初始化时保留，用来判断本项目的规则是否需要随模板升级（变更记录见模板仓库 vibe-coding-starter/README.md） -->
+<!-- vibe-coding-starter 2026-12-22.1 · 文档体系版本标记：初始化时保留，用来判断本项目的规则是否需要随模板升级（变更记录见模板仓库 vibe-coding-starter/README.md） -->

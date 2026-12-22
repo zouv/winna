@@ -1,5 +1,8 @@
 # 由 vibe-coding-starter/init.sh 生成；用来判断本项目的文档体系 / 脚手架是否落后于模板（升级见模板 README.md）。
-type=docs-only
+# 官方类型：WinUI 3 桌面应用（desktop-dotnet-winui）。
+type=desktop-dotnet-winui
 project_name=winna
-template_version=2026-11-19.1
+template_version=2026-12-22.1
 created=2026-12-07
+upgraded=2026-12-22
+toolchain=dotnet

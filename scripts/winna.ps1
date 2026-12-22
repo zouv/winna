@@ -77,9 +77,10 @@ function Invoke-ProcessGuard {
             throw "Cannot confirm interactively. Close the processes above and retry, or set WINNA_FORCE_CLOSE=1 to force-close them."
         }
 
-        $answer = Read-Host "Force-close these processes and continue $Purpose? [y/N]"
-        if ($answer.Trim() -notmatch '^y(es)?$') {
-            throw 'Cancelled. Close the processes above and retry.'
+        $answer = Read-Host "Force-close these processes and continue $Purpose? Enter Y to confirm; anything else cancels"
+        if ($answer.Trim() -notmatch '^[Yy]([Ee][Ss])?$') {
+            Write-Host '[INFO] Cancelled; the running app was left alone.'
+            exit 2
         }
     }
 
@@ -145,24 +146,25 @@ function Write-Utf8NoBom {
 }
 
 function Save-PackageSnapshot {
-    $release = Join-Path $Root 'dist/release'
     $snapshot = [ordered]@{}
-    if (Test-Path $release) {
-        Get-ChildItem $release -File | Sort-Object Name | ForEach-Object {
-            $snapshot[$_.Name] = "$($_.Length):$($_.LastWriteTimeUtc.Ticks)"
+    foreach ($folder in @('release', 'dev')) {
+        $directory = Join-Path $Root "dist/$folder"
+        if (-not (Test-Path $directory)) { continue }
+        Get-ChildItem $directory -File | Sort-Object Name | ForEach-Object {
+            $snapshot["$folder/$($_.Name)"] = "$($_.Length):$($_.LastWriteTimeUtc.Ticks)"
         }
     }
 
     New-Item -ItemType Directory -Force $RuntimeDir | Out-Null
     $snapshotPath = Join-Path $RuntimeDir 'package-snapshot.json'
     Write-Utf8NoBom $snapshotPath (($snapshot | ConvertTo-Json -Depth 4) + [Environment]::NewLine)
-    Write-Host "[INFO] Recorded $($snapshot.Count) existing release artifact(s) before build."
+    Write-Host "[INFO] Recorded $($snapshot.Count) existing release/dev artifact(s) before build."
 }
 
 function Write-UnpackReadme {
-    param([string]$Path, [string]$Version)
+    param([string]$Path, [string]$Version, [string]$Mode = 'Release')
     $lines = @(
-        "Winna $Version (Windows x64) - unpacked distribution",
+        "Winna $Version (Windows x64, $Mode) - unpacked distribution",
         "",
         "Double-click Winna.exe to run. No installation is required.",
         "Run winna-cli.exe for command-line launching.",
@@ -208,8 +210,26 @@ function Get-RelativeFiles {
         Sort-Object
 }
 
+function New-Zip {
+    param([string]$Source, [string]$ZipPath, [string]$Prefix = '')
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    if (Test-Path -LiteralPath $ZipPath) { Remove-Item -LiteralPath $ZipPath -Force }
+    $archive = [IO.Compression.ZipFile]::Open($ZipPath, [IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $base = [IO.Path]::GetFullPath($Source).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+        foreach ($file in Get-ChildItem -LiteralPath $Source -Recurse -File | Sort-Object FullName) {
+            $relative = $file.FullName.Substring($base.Length).Replace('\', '/')
+            $entryName = if ([string]::IsNullOrEmpty($Prefix)) { $relative } else { "$Prefix/$relative" }
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file.FullName, $entryName) | Out-Null
+        }
+    } finally {
+        $archive.Dispose()
+    }
+}
+
 function Verify-UnpackArchive {
-    param([string]$Archive, [string]$Unpack)
+    param([string]$Archive, [string]$Unpack, [string]$Prefix = '')
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::OpenRead($Archive)
     try {
@@ -221,7 +241,9 @@ function Verify-UnpackArchive {
         $zip.Dispose()
     }
 
-    $expected = @(Get-RelativeFiles $Unpack)
+    $expected = @(Get-RelativeFiles $Unpack | ForEach-Object {
+        if ([string]::IsNullOrEmpty($Prefix)) { $_ } else { "$Prefix/$_" }
+    })
     if (($archived -join "`n") -ne ($expected -join "`n")) {
         throw "Unpack archive entry mismatch: $Archive"
     }
@@ -232,66 +254,100 @@ function Invoke-Package {
     Invoke-ProcessGuard -Mode Prompt -Purpose 'packaging'
     Save-PackageSnapshot
 
+    $appProject = Join-Path $Root 'src/Winna.App/Winna.App.csproj'
+    $cliProject = Join-Path $Root 'src/Winna.Cli/Winna.Cli.csproj'
     $staging = Join-Path $RuntimeDir 'staging/package'
     $releaseStage = Join-Path $staging 'release'
     $unpack = Join-Path $releaseStage 'unpack'
+    $devStage = Join-Path $staging 'dev'
+    $devFolder = "Winna_${version}_x64-unpack-debug"
+    $devSource = Join-Path $staging "source/$devFolder"
+    $devZip = Join-Path $devStage "$devFolder.zip"
     $release = Join-Path $Root 'dist/release'
+    $devTarget = Join-Path $Root 'dist/dev'
     if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
-    New-Item -ItemType Directory -Force $unpack | Out-Null
+    New-Item -ItemType Directory -Force $unpack, $devSource, $devStage | Out-Null
 
-    Invoke-DotNet publish (Join-Path $Root 'src/Winna.App/Winna.App.csproj') `
-        --configuration Release --runtime win-x64 --self-contained true --output $unpack
-    Invoke-DotNet publish (Join-Path $Root 'src/Winna.Cli/Winna.Cli.csproj') `
-        --configuration Release --runtime win-x64 --self-contained true --output $unpack
-
+    Invoke-DotNet publish $appProject --configuration Release --runtime win-x64 --self-contained true --output $unpack
+    Invoke-DotNet publish $cliProject --configuration Release --runtime win-x64 --self-contained true --output $unpack
     Get-ChildItem $unpack -Recurse -File -Filter '*.pdb' | Remove-Item -Force
-
     $native = Get-ChildItem (Join-Path $unpack 'libmpv') -Filter '*.dll' -ErrorAction SilentlyContinue
     if (-not $native) {
         throw "libmpv was not copied into the package. Run 'sh manager.sh setup' first."
     }
-
     Copy-Item (Join-Path $Root 'LICENSE') (Join-Path $unpack 'LICENSE') -Force
     Copy-Item (Join-Path $Root 'THIRD_PARTY_NOTICES.md') (Join-Path $unpack 'THIRD_PARTY_NOTICES.md') -Force
     Write-UnpackReadme (Join-Path $unpack 'README.txt') $version
     New-UnpackManifest $unpack $version
 
+    Invoke-DotNet publish $appProject --configuration Debug --runtime win-x64 --self-contained true --output $devSource
+    Invoke-DotNet publish $cliProject --configuration Debug --runtime win-x64 --self-contained true --output $devSource
+    $nativeDev = Get-ChildItem (Join-Path $devSource 'libmpv') -Filter '*.dll' -ErrorAction SilentlyContinue
+    if (-not $nativeDev) {
+        throw "libmpv was not copied into the debug package. Run 'sh manager.sh setup' first."
+    }
+    Copy-Item (Join-Path $Root 'LICENSE') (Join-Path $devSource 'LICENSE') -Force
+    Copy-Item (Join-Path $Root 'THIRD_PARTY_NOTICES.md') (Join-Path $devSource 'THIRD_PARTY_NOTICES.md') -Force
+    Write-UnpackReadme (Join-Path $devSource 'README.txt') $version 'Debug'
+
     $archiveName = "Winna_${version}_x64-unpack.zip"
     $archive = Join-Path $releaseStage $archiveName
-    Compress-Archive -Path (Join-Path $unpack '*') -DestinationPath $archive -Force
-    Verify-UnpackArchive $archive $unpack
+    New-Zip $unpack $archive ''
+    Verify-UnpackArchive $archive $unpack ''
+    New-Zip $devSource $devZip $devFolder
+    Verify-UnpackArchive $devZip $devSource $devFolder
 
-    $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-    Write-Utf8NoBom (Join-Path $releaseStage 'SHA256SUMS.txt') "$hash *$archiveName`n"
+    $releaseHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+    $devHash = (Get-FileHash -LiteralPath $devZip -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Utf8NoBom (Join-Path $releaseStage 'SHA256SUMS.txt') "$releaseHash *$archiveName`n$devHash *$devFolder.zip`n"
 
     Invoke-ProcessGuard -Mode Prompt -Purpose 'publishing artifacts'
 
     New-Item -ItemType Directory -Force (Join-Path $Root 'dist') | Out-Null
-    $quarantine = "$release.old-$PID"
+    $pairs = @(
+        @{ Stage = $releaseStage; Target = $release },
+        @{ Stage = $devStage; Target = $devTarget }
+    )
+    $moved = @()
     try {
-        Get-ChildItem (Join-Path $Root 'dist') -Directory -Filter 'release.old-*' -ErrorAction SilentlyContinue |
-            ForEach-Object { Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
-        if (Test-Path $quarantine) { Remove-Item $quarantine -Recurse -Force }
-        if (Test-Path $release) {
-            Move-Item $release $quarantine
+        foreach ($pair in $pairs) {
+            $parent = Split-Path -Parent $pair.Target
+            $leaf = Split-Path -Leaf $pair.Target
+            Get-ChildItem $parent -Directory -Filter "$leaf.old-*" -ErrorAction SilentlyContinue |
+                ForEach-Object { Remove-Item $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+            $quarantine = $null
+            if (Test-Path -LiteralPath $pair.Target) {
+                $quarantine = "$($pair.Target).old-$PID"
+                if (Test-Path -LiteralPath $quarantine) { Remove-Item -LiteralPath $quarantine -Recurse -Force }
+                Move-Item -LiteralPath $pair.Target -Destination $quarantine
+            }
+            $moved += [pscustomobject]@{ Stage = $pair.Stage; Target = $pair.Target; Quarantine = $quarantine }
         }
-        Move-Item $releaseStage $release
+        foreach ($item in $moved) {
+            Move-Item -LiteralPath $item.Stage -Destination $item.Target
+        }
     } catch {
-        if (-not (Test-Path $release) -and (Test-Path $quarantine)) {
-            Move-Item $quarantine $release -ErrorAction SilentlyContinue
+        foreach ($item in $moved) {
+            if (Test-Path -LiteralPath $item.Target) {
+                Remove-Item -LiteralPath $item.Target -Recurse -Force -ErrorAction SilentlyContinue
+            }
+            if ($item.Quarantine -and (Test-Path -LiteralPath $item.Quarantine)) {
+                Move-Item -LiteralPath $item.Quarantine -Destination $item.Target -ErrorAction SilentlyContinue
+            }
         }
-        throw "Could not replace dist\release. Close any app or Explorer window using that folder and retry. ($($_.Exception.Message))"
+        throw "Could not replace dist artifacts. Close any app or Explorer window using those folders and retry. ($($_.Exception.Message))"
+    }
+    foreach ($item in $moved) {
+        if ($item.Quarantine -and (Test-Path -LiteralPath $item.Quarantine)) {
+            try {
+                Remove-Item -LiteralPath $item.Quarantine -Recurse -Force
+            } catch {
+                Write-Warning "Previous artifacts are still in use and were left at $($item.Quarantine)"
+            }
+        }
     }
 
-    if (Test-Path $quarantine) {
-        try {
-            Remove-Item $quarantine -Recurse -Force
-        } catch {
-            Write-Warning "The previous dist\release is still in use and was left at $quarantine"
-        }
-    }
-
-    Write-Host '[OK] Unpack folder and zip are under dist\release\'
+    Write-Host '[OK] Unpack folder and zip are under dist\release\; debug zip is under dist\dev\'
 }
 
 function Invoke-Clean {

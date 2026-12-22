@@ -33,5 +33,6 @@ jobs:
         with:
           name: Winna-win-x64
           path: |
-            dist/release/Winna_*-win-x64-unpack.zip
+            dist/release/Winna_*_x64-unpack.zip
             dist/release/SHA256SUMS.txt
+            dist/dev/Winna_*_x64-unpack-debug.zip

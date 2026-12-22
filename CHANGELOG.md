@@ -2,6 +2,17 @@
 
 本文件记录 **Winna** 对使用者有意义的变化，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。计划见 `ROADMAP.md`，维护约定见 AGENTS §5.3。
 
+## [未发布]
+
+### 新增
+
+- `manager.sh package` 同时产出 `dist/dev` Debug 调试包（`Winna_<version>_x64-unpack-debug.zip`），`SHA256SUMS.txt` 同时包含 Release 与 Debug 包的哈希。
+
+### 变更
+
+- `package.bat` 交互确认强制关闭时需输入 Y，其它输入取消并返回退出码 2；失败或取消时暂停（`WINNA_NO_PAUSE=1` 可跳过）。
+- `dev.bat` 失败时支持 `WINNA_NO_PAUSE=1` 跳过暂停。
+
 ## [0.2.0] - 2026-12-15
 
 ### 新增

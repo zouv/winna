@@ -13,7 +13,7 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
   ├─ VideoSurface（D3D11 device + swap chain + render thread）
   │    └─ MpvPlayer D3D11 render API → back-buffer texture → Present
   └─ AppSettingsStore / HistoryStore（LocalApplicationData）
-插件 UI / 在线字幕 / CLI IPC（规划，未接入）
+插件 UI（规划，未接入）
 ```
 
 架构约束：只有 `Winna.Playback` 能直接调用 libmpv；App 只传 D3D11 COM 指针。视频使用 render API，不使用独立 mpv 窗口或 `--wid`。
@@ -41,6 +41,10 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 | `src/Winna.App/MainWindow.xaml*` | 悬停显示的标准标题栏覆盖层、自绘窗口命令、全出血视频、底部进度条与播放工具栏、右侧覆盖式图标侧边栏、欢迎页、快捷键、全屏、拖放、按住拖动 | 改窗口交互与 IINA 风格布局 |
 | `src/Winna.App/Styles/IinaTheme.xaml` | OSC / 侧边栏按钮、滑块、卡片与半透明按钮样式 | 改控件视觉 |
 | `src/Winna.App/App.xaml` | 应用深色主题、面板 / 强调色 / 欢迎页画刷 | 改全局配色 |
+| `docs/` | 面向人的技术栈、使用说明与图标说明 | 使用 / 维护方式变化时 |
+| `.github/workflows/ci.yml` | CI：setup → verify → package → 上传产物 | 改构建流水线 |
+| `dev.bat` / `package.bat` | Windows 资源管理器双击入口，镜像 `manager.sh` | 改开发 / 打包交互 |
+| `check-docs.sh` / `.claude/` | 文档机械体检、PostToolUse hook 与显式技能 | 升级模板或改文档流程 |
 | `src/Winna.App/ViewModels/` | UI 状态、轨道选择、断点续播、命令、静音与图标状态 | 改交互逻辑 |
 | `src/Winna.App/AppLog.cs` | 本地错误与关键生命周期日志 | 改诊断 |
 | `src/Winna.App/SingleInstanceCoordinator.cs` | 会话级 Mutex + 命名管道媒体转发 | 改启动 / 单实例 |
@@ -131,12 +135,21 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 
 **数据约定**：UI 进度条为 0–1000；历史保留最近 100 项；设置和历史存于当前用户的 `LocalApplicationData/Winna`，不写入仓库。
 
+## 5. 样式 / 资源分段地图
+
+| 区段 | 注释锚点（搜这个） | 内容 |
+|---|---|---|
+| 全局画刷 | `WindowBackgroundBrush`、`SidebarBackgroundBrush`、`TitleBarBackgroundBrush`、`AccentBrush` | `src/Winna.App/App.xaml`：窗口 / 面板 / 半透明侧边栏 / 标题栏与强调色配色 |
+| 控件模板 | `OscButtonStyle`、`OscToggleButtonStyle`、`SidebarTabButtonStyle`、`PaneCardStyle` | `src/Winna.App/Styles/IinaTheme.xaml`：IINA 风格图标按钮、Tab、卡片与滑块样式 |
+| 标题栏与窗口命令 | `WindowCommandButtonStyle`、`WindowCloseButtonStyle`、`TitleBarIconButtonStyle` | `Styles/IinaTheme.xaml`：最小化 / 最大化 / 关闭与标题栏图标按钮 |
+| 主窗口分区 | `AppTitleBar`、`VideoHost`、`OscPanel`、`BottomSeekBar`、`SidebarHost`、`TopTools` | `src/Winna.App/MainWindow.xaml`：覆盖式标题栏、视频、播放工具栏、进度条、侧边栏与右上角工具 |
+
 ## 6. 运维 / 脚本
 
 - `manager.sh`：唯一命令清单；`scripts/winna.ps1`：构建 / 测试 / 发布。
-- `dev.bat`：强制关闭仓库内实例并启动独立 `[Dev]` 单实例；失败暂停。
-- `package.bat`：快照 → 占用确认 → Release 构建 → 事务替换 `dist/release`；非交互需 `WINNA_FORCE_CLOSE=1`。
-- `dist/release/unpack` + `Winna_<version>_x64-unpack.zip` + `SHA256SUMS.txt` + `unpack-manifest.json` 是发布目录约定；Release 排除 PDB。
+- `dev.bat`：强制关闭仓库内实例并启动独立 `[Dev]` 单实例；失败暂停（`WINNA_NO_PAUSE=1` 可跳过）。
+- `package.bat`：快照 → 占用确认（Y 才强制关闭，其它输入取消并返回退出码 2）→ Release 与 Debug 构建 → 事务替换 `dist/release` 与 `dist/dev`；非交互需 `WINNA_FORCE_CLOSE=1`。
+- `dist/release/unpack` + `Winna_<version>_x64-unpack.zip` + `SHA256SUMS.txt` + `unpack-manifest.json` 是发布目录约定；`dist/dev/Winna_<version>_x64-unpack-debug.zip` 是 Debug 调试包（保留 PDB）；Release 包排除 PDB。
 - WinUI publish 默认可能不复制 `Winna.pri` / `*.xbf`；csproj 的 `CopyWinUIXamlResourcesToPublish` 目标必须保留，否则双击发布版会在 `InitializeComponent` 崩溃。
 - 发布时同时 publish `Winna.App` 与 `Winna.Cli` 到同一根目录，CLI 通过同目录 `Winna.exe` 启动主程序。
 - 单实例：会话级 Mutex 保证唯一主进程，命名管道 `Winna.Activation.<session>` 只转发媒体路径；第二进程发送后退出。
@@ -173,3 +186,4 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 - 播放工具栏显示时 `BottomSeekBar.Margin.Bottom` 等于 `OscPanel.ActualHeight`（进度条位于栏顶），`OscPanel.Margin.Bottom=0`；工具栏的 `SizeChanged` 要重新计算进度条位置。
 - IINA 用于设计 / 行为参考；不暗示官方出品，不复制商标图标。项目及衍生分发遵守 GPLv3。
 - 插件运行时尚未实现；未来必须保持权限隔离，Web 内容与核心 JS API 分开建模。
+- `.vibe-template` 的 `type` 影响 `check-docs.sh`：`desktop-csharp*` / `dotnet*` 才会跳过扫描 `bin/`、`obj/`；本项目使用自定义类型 `desktop-csharp-winui`，不要改回 `docs-only`。

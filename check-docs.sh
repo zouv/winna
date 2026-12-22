@@ -34,13 +34,22 @@ if [ "${1:-}" = "--strict" ]; then STRICT=1; shift; fi
 
 ROOT_DOCS=(AGENTS.md ARCHITECTURE.md ROADMAP.md CHANGELOG.md HANDOFF.md README.md)
 
-# .NET 项目的 bin/obj 是构建产物；其它类型（如 node-cli）的 bin/ 可能是源码，不能一律排除。
+# .NET 项目的 bin/obj 是构建产物；其它类型（如 cli-node）的 bin/ 可能是源码，不能一律排除。
+# 优先读取 .vibe-template 的 toolchain 元数据；旧项目没有该字段时回退到类型名判断。
+TOOLCHAIN="$(sed -n 's/^toolchain=//p' .vibe-template 2>/dev/null | head -n1)"
 DOC_TYPE="$(sed -n 's/^type=//p' .vibe-template 2>/dev/null | head -n1)"
 BASE_TYPE="$(sed -n 's/^base_type=//p' .vibe-template 2>/dev/null | head -n1)"
-case "${DOC_TYPE}:${BASE_TYPE}" in
-  *desktop-csharp*|*dotnet*) DOTNET_PROJECT=1 ;;
-  *)                         DOTNET_PROJECT=0 ;;
-esac
+if [ -n "${TOOLCHAIN}" ]; then
+  case "${TOOLCHAIN}" in
+    dotnet) DOTNET_PROJECT=1 ;;
+    *)      DOTNET_PROJECT=0 ;;
+  esac
+else
+  case "${DOC_TYPE}:${BASE_TYPE}" in
+    *desktop-csharp*|*dotnet*) DOTNET_PROJECT=1 ;;
+    *)                         DOTNET_PROJECT=0 ;;
+  esac
+fi
 
 # 工作区文本文件匹配（可移植：find -print0 + grep -Il，不依赖 grep -Z / 选项后置）。
 # 用法：_workspace_matches <ERE 模式> [--fixed]

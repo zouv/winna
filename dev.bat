@@ -18,11 +18,10 @@ if errorlevel 1 (
 echo [INFO] Closing any running instance from this repository...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\winna.ps1" -Action dev
 set "CODE=%ERRORLEVEL%"
-if not "%CODE%"=="0" (
-    echo.
-    echo [ERROR] Dev exited with code %CODE%.
-    echo Check the messages above, then press any key to close this window.
-    pause >nul
-)
 popd
+if "%CODE%"=="0" exit /b 0
+echo.
+echo [ERROR] Dev exited with code %CODE%.
+echo Check the messages above, then press any key to close this window.
+if not "%WINNA_NO_PAUSE%"=="1" pause >nul
 exit /b %CODE%

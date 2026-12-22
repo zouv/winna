@@ -10,8 +10,9 @@
 
 ## 当前状态
 
-已交付 **0.1.1 开发版**：
+已交付 **0.2.0 开发版**：
 
+- IINA 风格主窗口与标准标题栏覆盖层：全出血视频、自动隐藏播放工具栏、右侧半透明图标侧边栏、欢迎页、标题栏居中媒体文件名、自绘窗口命令、最近打开 / 关于菜单和 Auto-hide 开关。
 - WinUI 3 深色主窗口、D3D11 + SwapChainPanel 原生视频渲染与 WARP 回退。
 - 文件多选、启动参数、拖放、播放列表、全屏及常用键盘控制。
 - 播放 / 暂停、停止、列表切换、相对快进快退、倍速和音量调节。
@@ -68,17 +69,18 @@ src/Winna.Cli/bin/Debug/net10.0/win-x64/winna-cli.exe "C:\path\to\video.mkv"
 
 | 脚本 | 作用 |
 |---|---|
-| `dev.bat` | 强制关闭仅位于本仓库内的运行实例，构建 Debug 并启动 `Winna [Dev]`；失败时暂停窗口 |
-| `package.bat` | 快照现有发布目录、检查占用并交互确认、构建 Release、收集到 `dist\release\` |
+| `dev.bat` | 强制关闭仅位于本仓库内的运行实例，构建 Debug 并启动 `Winna [Dev]`；失败时暂停窗口（`WINNA_NO_PAUSE=1` 可跳过） |
+| `package.bat` | 快照现有产物、检查占用并交互确认、构建 Release 与 Debug 包，收集到 `dist\release\` 与 `dist\dev\`；取消返回退出码 2，失败或取消时暂停（`WINNA_NO_PAUSE=1` 可跳过） |
 
-`package.bat` 在非交互环境遇到占用进程时会拒绝继续；确认可强制关闭时设置 `WINNA_FORCE_CLOSE=1`。
+`package.bat` 交互确认强制关闭时只有输入 Y 才继续，其它输入取消并保留运行中的实例；非交互环境遇到占用进程时会拒绝继续，确认可强制关闭时设置 `WINNA_FORCE_CLOSE=1`。
 
 发布目录规范：
 
 ```text
+dist\dev\Winna_<version>_x64-unpack-debug.zip   Debug 调试包（顶层为同名目录，保留 PDB）
 dist\release\unpack\                 Release 免安装目录（含 README.txt、unpack-manifest.json）
 dist\release\Winna_<version>_x64-unpack.zip
-dist\release\SHA256SUMS.txt          hash *filename
+dist\release\SHA256SUMS.txt          hash *filename（含 Release 与 Debug zip）
 ```
 
 `dev` 实例使用独立的窗口标题和单实例标识，不关闭或干扰安装在其他位置的 Winna。
