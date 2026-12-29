@@ -31,12 +31,15 @@
                     </Grid>
                     <Slider Minimum="0.25" Maximum="4" StepFrequency="0.05" Value="{Binding PlaybackSpeed, Mode=TwoWay}" />
                     <CheckBox Content="Resume from the last saved position" IsChecked="{Binding ResumePlayback, Mode=TwoWay}" />
+                    <CheckBox Content="Auto-load videos from the same folder" IsChecked="{Binding AutoLoadSiblingVideos, Mode=TwoWay}" />
+                    <CheckBox Content="Auto-play next video" IsChecked="{Binding AutoPlayNext, Mode=TwoWay}" />
                 </StackPanel>
 
                 <StackPanel Spacing="8">
                     <TextBlock Text="INTERFACE" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SubtleTextBrush}" />
                     <CheckBox Content="Show sidebar" IsChecked="{Binding IsPlaylistVisible, Mode=TwoWay}" />
                     <CheckBox Content="Show subtitles" IsChecked="{Binding SubtitlesVisible, Mode=TwoWay}" />
+                    <CheckBox Content="Incognito mode (don't record history)" IsChecked="{Binding IsIncognito, Mode=TwoWay}" />
                     <Grid>
                         <TextBlock Text="Subtitle font size" />
                         <TextBlock Text="{Binding SubtitleFontSize}" HorizontalAlignment="Right" Foreground="{ThemeResource SubtleTextBrush}" />

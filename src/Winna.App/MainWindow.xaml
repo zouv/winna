@@ -573,6 +573,8 @@
                             Command="{Binding ScreenshotCommand}"
                             Content="Save screenshot"
                             Style="{StaticResource SubtleButtonStyle}" />
+                        <CheckBox Content="Auto-load videos from the same folder" IsChecked="{Binding AutoLoadSiblingVideos, Mode=TwoWay}" />
+                        <CheckBox Content="Auto-play next video" IsChecked="{Binding AutoPlayNext, Mode=TwoWay}" />
 
                         <TextBlock Text="FILE" Style="{StaticResource SectionHeaderStyle}" />
                         <Border Style="{StaticResource PaneCardStyle}">
@@ -591,6 +593,9 @@
                                 <CheckBox
                                     Content="Auto-hide title bar"
                                     IsChecked="{Binding AutoHideTitleBar, Mode=TwoWay}" />
+                                <CheckBox
+                                    Content="Incognito mode (don't record history)"
+                                    IsChecked="{Binding IsIncognito, Mode=TwoWay}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -802,6 +807,18 @@
                         Foreground="{StaticResource TitleBarFaintBrush}"
                         Text="{Binding AppVersionText}"
                         VerticalAlignment="Center" />
+                    <Border
+                        Padding="5,1"
+                        VerticalAlignment="Center"
+                        Background="#33F0B04A"
+                        CornerRadius="4"
+                        Visibility="{Binding IncognitoVisibility}">
+                        <TextBlock
+                            FontSize="10"
+                            FontWeight="SemiBold"
+                            Foreground="#FFF0C070"
+                            Text="无痕" />
+                    </Border>
                 </StackPanel>
 
                 <!-- 菜单锚点：顶部对齐图标底部，左侧对齐应用左边界 -->
@@ -834,6 +851,14 @@
                                     <FontIcon Glyph="&#xE81C;" />
                                 </MenuFlyoutSubItem.Icon>
                             </MenuFlyoutSubItem>
+                            <ToggleMenuFlyoutItem
+                                x:Name="IncognitoMenuItem"
+                                Click="Incognito_Click"
+                                Text="无痕模式（不记录历史）">
+                                <ToggleMenuFlyoutItem.Icon>
+                                    <FontIcon Glyph="&#xE727;" />
+                                </ToggleMenuFlyoutItem.Icon>
+                            </ToggleMenuFlyoutItem>
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem Click="About_Click" Text="关于…">
                                 <MenuFlyoutItem.Icon>

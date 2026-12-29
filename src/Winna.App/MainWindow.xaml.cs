@@ -291,7 +291,14 @@ public sealed partial class MainWindow : Window
     private void AppMenuFlyout_Opening(object sender, object e)
     {
         appMenuOpen = true;
+        IncognitoMenuItem.IsChecked = ViewModel.IsIncognito;
         RecentMenu.Items.Clear();
+        if (ViewModel.IsIncognito)
+        {
+            RecentMenu.Items.Add(new MenuFlyoutItem { Text = "（无痕模式中，不记录最近打开）", IsEnabled = false });
+            return;
+        }
+
         if (ViewModel.History.Count == 0)
         {
             RecentMenu.Items.Add(new MenuFlyoutItem { Text = "(暂无最近播放)", IsEnabled = false });
@@ -305,6 +312,11 @@ public sealed partial class MainWindow : Window
             item.Click += async (_, _) => await ViewModel.OpenHistoryItemAsync(entry);
             RecentMenu.Items.Add(item);
         }
+    }
+
+    private void Incognito_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.IsIncognito = IncognitoMenuItem.IsChecked;
     }
 
     private void AppMenuFlyout_Closed(object sender, object e)

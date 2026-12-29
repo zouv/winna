@@ -34,6 +34,7 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 |---|---|---|
 | `Directory.Build.props` / `Directory.Packages.props` | 版本、TFM、NuGet 单一出处 | 发版、升级依赖 |
 | `src/Winna.Core/Playback/` | 播放接口、状态、轨道、历史模型与存储 | 改播放契约、历史规则 |
+| `src/Winna.Core/Playback/MediaDirectoryScanner.cs` | 同目录视频扫描、自然排序、本地 / 远程源判定 | 改自动识别同目录视频规则 |
 | `src/Winna.Core/Settings/` | 设置模型与原子 JSON 持久化 | 改设置结构 |
 | `src/Winna.Playback/MpvPlayer.cs` | 播放命令、轨道、截图、状态轮询、D3D11 render context | 改 libmpv 行为 |
 | `src/Winna.Playback/Native/` | libmpv 解析、P/Invoke、渲染参数与内存管理 | 改原生 ABI |
@@ -72,6 +73,8 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 | 音频滤镜 | `SetAudioFilterAsync`、`AudioFilterPreset` | `af set` / `af clr`，预设来自 Core |
 | 截图 | `CaptureScreenshotAsync` | `screenshot-to-file … subtitles` |
 | 播放状态字段 | `PlayerState`、`PollPropertiesAsync` | 250ms 轮询，含 speed / track-count |
+| 同目录视频识别 | `MediaDirectoryScanner.TryDiscover`、`NaturalStringComparer` | 只扫当前目录一层；按文件名自然排序；排除嵌套目录与非视频 |
+| 播完自动连播 | `MainViewModel.AdvanceAfterEndedAsync`、`AutoPlayNext`、`AutoLoadSiblingVideos` | 打开单个本地视频时替换为同目录视频列表；播完推进下一项，不循环 |
 
 ### 2.2 视频渲染
 
@@ -112,6 +115,7 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 | 设置持久化 | `AppSettingsStore.Load/Save` | 临时文件原子替换 |
 | 记录历史 | `MainViewModel.SavePlaybackCheckpoint` | 切歌 / 停止 / 关闭时记录 |
 | 断点续播 | `MainViewModel.ApplyState` | 距首尾 5 秒内不自动续播 |
+| 无痕模式 | `MainViewModel.IsIncognito`、`SavePlaybackCheckpoint`、`IncognitoMenuItem` | 会话级；不写历史、不读断点、隐藏最近打开；不持久化该开关 |
 
 ## 3. 重点链路
 
@@ -186,4 +190,6 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 - 播放工具栏显示时 `BottomSeekBar.Margin.Bottom` 等于 `OscPanel.ActualHeight`（进度条位于栏顶），`OscPanel.Margin.Bottom=0`；工具栏的 `SizeChanged` 要重新计算进度条位置。
 - IINA 用于设计 / 行为参考；不暗示官方出品，不复制商标图标。项目及衍生分发遵守 GPLv3。
 - 插件运行时尚未实现；未来必须保持权限隔离，Web 内容与核心 JS API 分开建模。
+- 无痕模式只影响播放历史 / 断点与最近打开展示：仍会保存音量、倍速等设置；开关本身不写入 `settings.json`，每次启动默认关闭。
+- 播完自动连播必须放在 `MainViewModel.ApplyState` 末尾：若提前调用 `OpenCurrentAsync` 会同步改写 `currentSource` / `pendingResumeSource`，导致同一轮状态应用误用旧媒体时长触发断点跳转。
 - `.vibe-template` 的 `type` 影响 `check-docs.sh`：`desktop-csharp*` / `dotnet*` 才会跳过扫描 `bin/`、`obj/`；本项目使用自定义类型 `desktop-csharp-winui`，不要改回 `docs-only`。

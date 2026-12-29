@@ -21,6 +21,8 @@ public sealed class AppSettingsStoreTests : IDisposable
         Assert.Equal(100, settings.Volume);
         Assert.Equal(1, settings.PlaybackSpeed);
         Assert.True(settings.ResumePlayback);
+        Assert.True(settings.AutoLoadSiblingVideos);
+        Assert.True(settings.AutoPlayNext);
     }
 
     [Fact]

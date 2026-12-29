@@ -38,6 +38,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     private bool autoHidePlaybackBar = true;
     private bool autoHideTitleBar = true;
     private bool subtitlesVisible = true;
+    private bool isIncognito;
     private MediaTrack? selectedAudioTrack;
     private MediaTrack? selectedSubtitleTrack;
     private AudioFilterPreset selectedAudioFilter = AudioFilterPreset.All[0];
@@ -166,7 +167,23 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public Visibility LoadingVisibility =>
         state.Status == PlaybackStatus.Loading ? Visibility.Visible : Visibility.Collapsed;
 
-    public Visibility RecentVisibility => History.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility RecentVisibility => History.Count > 0 && !isIncognito ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>会话级无痕模式：不记录播放历史 / 断点，也不从历史恢复进度。</summary>
+    public bool IsIncognito
+    {
+        get => isIncognito;
+        set
+        {
+            if (SetProperty(ref isIncognito, value))
+            {
+                OnPropertyChanged(nameof(RecentVisibility));
+                OnPropertyChanged(nameof(IncognitoVisibility));
+            }
+        }
+    }
+
+    public Visibility IncognitoVisibility => isIncognito ? Visibility.Visible : Visibility.Collapsed;
 
     private static string VersionNumber
     {
@@ -255,6 +272,36 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     {
         get => autoHideTitleBar;
         set => SetProperty(ref autoHideTitleBar, value);
+    }
+
+    public bool AutoLoadSiblingVideos
+    {
+        get => settings.AutoLoadSiblingVideos;
+        set
+        {
+            if (settings.AutoLoadSiblingVideos == value)
+            {
+                return;
+            }
+
+            settings = settings with { AutoLoadSiblingVideos = value };
+            OnPropertyChanged();
+        }
+    }
+
+    public bool AutoPlayNext
+    {
+        get => settings.AutoPlayNext;
+        set
+        {
+            if (settings.AutoPlayNext == value)
+            {
+                return;
+            }
+
+            settings = settings with { AutoPlayNext = value };
+            OnPropertyChanged();
+        }
     }
 
     public bool SubtitlesVisible
@@ -465,15 +512,28 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
     public async Task OpenFilesAsync(IEnumerable<string> paths)
     {
         SavePlaybackCheckpoint();
-        var items = paths
+        var resolved = paths
             .Where(path => !string.IsNullOrWhiteSpace(path))
-            .Select(path => new MediaItem(MediaSourceResolver.Resolve(path)))
+            .Select(path => MediaSourceResolver.Resolve(path))
             .ToArray();
-        if (items.Length == 0)
+        if (resolved.Length == 0)
         {
             return;
         }
 
+        // 打开单个本地视频时，自动识别同目录视频（自然排序）作为播放列表。
+        var sources = resolved;
+        var initialIndex = 0;
+        if (AutoLoadSiblingVideos
+            && resolved.Length == 1
+            && MediaDirectoryScanner.TryResolveLocalPath(resolved[0], out var localPath)
+            && MediaDirectoryScanner.TryDiscover(localPath) is { } discovered)
+        {
+            sources = discovered.Sources.ToArray();
+            initialIndex = discovered.CurrentIndex;
+        }
+
+        var items = sources.Select(source => new MediaItem(source)).ToArray();
         Playlist.Clear();
         AudioTracks.Clear();
         SubtitleTracks.Clear();
@@ -483,7 +543,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             Playlist.Add(item);
         }
 
-        currentIndex = 0;
+        currentIndex = Math.Clamp(initialIndex, 0, items.Length - 1);
         NotifyPlaylistCommands();
         await RunSafeAsync(OpenCurrentAsync);
     }
@@ -677,6 +737,18 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         return player?.StopAsync() ?? Task.CompletedTask;
     }
 
+    private Task AdvanceAfterEndedAsync()
+    {
+        if (currentIndex < 0 || currentIndex >= Playlist.Count - 1)
+        {
+            return Task.CompletedTask;
+        }
+
+        SavePlaybackCheckpoint();
+        currentIndex++;
+        return OpenCurrentAsync();
+    }
+
     private Task MoveAsync(int offset)
     {
         if (Playlist.Count == 0)
@@ -692,7 +764,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
 
     private void SavePlaybackCheckpoint()
     {
-        if (currentSource is null || state.DurationSeconds <= 0)
+        if (isIncognito || currentSource is null || state.DurationSeconds <= 0)
         {
             return;
         }
@@ -815,7 +887,7 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
             && value.DurationSeconds > 0)
         {
             pendingResumeSource = null;
-            var history = settings.ResumePlayback ? historyStore.Find(currentSource) : null;
+            var history = settings.ResumePlayback && !isIncognito ? historyStore.Find(currentSource) : null;
             if (history is not null && history.PositionSeconds >= 5
                 && history.PositionSeconds < value.DurationSeconds - 5)
             {
@@ -881,6 +953,16 @@ public sealed class MainViewModel : ObservableObject, IAsyncDisposable
         }
 
         PlaybackStateApplied?.Invoke(this, value);
+
+        // 播完自动切到播放列表下一项（不是循环）；放在状态应用末尾，避免提前改写 currentSource。
+        if (previous.Status != PlaybackStatus.Ended
+            && value.Status == PlaybackStatus.Ended
+            && settings.AutoPlayNext
+            && currentIndex >= 0
+            && currentIndex < Playlist.Count - 1)
+        {
+            _ = RunSafeAsync(AdvanceAfterEndedAsync);
+        }
     }
 
     private void NotifyPlaylistCommands()
