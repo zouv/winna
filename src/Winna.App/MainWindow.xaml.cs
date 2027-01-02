@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
@@ -27,7 +28,9 @@ public sealed partial class MainWindow : Window
     private const double TopToolsRevealWidth = 100;
 
     private readonly string[] initialFiles;
+    private readonly HashSet<ListViewBase> dropTargetLists = new();
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? chromeHideTimer;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? dropOverlayHideTimer;
     private bool isFullscreen;
     private bool isMiniPlayer;
     private bool sidebarIsOpen;
@@ -43,6 +46,8 @@ public sealed partial class MainWindow : Window
     private bool topToolsVisible;
     private bool titleBarShown = true;
     private bool customChrome;
+    private bool dropTargetsInitialized;
+    private bool dropTargetsRefreshPending;
     private double dragThreshold;
     private FrameworkElement? dragSource;
     private Windows.Foundation.Point dragOrigin;
@@ -69,7 +74,18 @@ public sealed partial class MainWindow : Window
         chromeHideTimer.Interval = TimeSpan.FromMilliseconds(2800);
         chromeHideTimer.IsRepeating = false;
         chromeHideTimer.Tick += (_, _) => HideChrome();
+        dropOverlayHideTimer = DispatcherQueue.CreateTimer();
+        dropOverlayHideTimer.Interval = TimeSpan.FromMilliseconds(120);
+        dropOverlayHideTimer.IsRepeating = false;
+        dropOverlayHideTimer.Tick += (_, _) => HideDropOverlay();
         Root.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(Root_KeyDown), true);
+        Root.AllowDrop = true;
+        Root.AddHandler(UIElement.DragEnterEvent, new DragEventHandler(ContentArea_DragOver), true);
+        Root.AddHandler(UIElement.DragOverEvent, new DragEventHandler(ContentArea_DragOver), true);
+        Root.AddHandler(UIElement.DragLeaveEvent, new DragEventHandler(ContentArea_DragLeave), true);
+        Root.AddHandler(UIElement.DropEvent, new DragEventHandler(ContentArea_Drop), true);
+        ViewModel.Playlist.CollectionChanged += (_, _) => ScheduleDropTargetRefresh();
+        ViewModel.History.CollectionChanged += (_, _) => ScheduleDropTargetRefresh();
         VideoHost.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(VideoHost_PointerPressed), true);
         VideoHost.AddHandler(UIElement.PointerMovedEvent, new PointerEventHandler(VideoHost_PointerMoved), true);
         VideoHost.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(VideoHost_PointerReleased), true);
@@ -163,6 +179,7 @@ public sealed partial class MainWindow : Window
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
+        InitializeDropTargets();
         UpdateSidebar(animate: false);
         UpdateTitleBarForWindowMode();
         if (ViewModel.NativePlayer is { } player)
@@ -837,28 +854,167 @@ public sealed partial class MainWindow : Window
         return false;
     }
 
+    /// <summary>
+    /// 让整棵可视树都能成为拖放目标：WinUI 只对指针下方的元素及其 AllowDrop 祖先派发拖放事件，
+    /// 子元素（视频表面、欢迎页、工具栏、列表项等）未开启 AllowDrop 时拖放不会冒泡到根布局。
+    /// </summary>
+    private void InitializeDropTargets()
+    {
+        if (!dropTargetsInitialized)
+        {
+            dropTargetsInitialized = true;
+            EnableDropTargets(Root);
+        }
+
+        foreach (var listView in FindDescendants<ListViewBase>(Root))
+        {
+            if (dropTargetLists.Add(listView))
+            {
+                listView.ContainerContentChanging += (_, args) =>
+                {
+                    if (args.ItemContainer is not { } container)
+                    {
+                        return;
+                    }
+
+                    EnableDropTargets(container);
+                    container.Loaded -= ListItemContainer_Loaded;
+                    container.Loaded += ListItemContainer_Loaded;
+                };
+            }
+        }
+    }
+
+    private void ListItemContainer_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is DependencyObject container)
+        {
+            EnableDropTargets(container);
+        }
+    }
+
+    /// <summary>合并同一轮播放列表 / 历史刷新里的多次集合事件，避免反复遍历可视树。</summary>
+    private void ScheduleDropTargetRefresh()
+    {
+        if (dropTargetsRefreshPending)
+        {
+            return;
+        }
+
+        dropTargetsRefreshPending = true;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            dropTargetsRefreshPending = false;
+            InitializeDropTargets();
+            EnableDropTargets(Root);
+        });
+    }
+
+    private static void EnableDropTargets(DependencyObject root)
+    {
+        if (root is UIElement element)
+        {
+            element.AllowDrop = true;
+        }
+
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            EnableDropTargets(VisualTreeHelper.GetChild(root, i));
+        }
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(DependencyObject root)
+        where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+            {
+                yield return match;
+            }
+
+            foreach (var nested in FindDescendants<T>(child))
+            {
+                yield return nested;
+            }
+        }
+    }
+
     private void ContentArea_DragOver(object sender, DragEventArgs e)
     {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        if (!e.DataView.Contains(StandardDataFormats.StorageItems))
         {
-            e.AcceptedOperation = DataPackageOperation.Copy;
-            e.DragUIOverride.Caption = "Open with Winna";
+            HideDropOverlay();
+            return;
         }
+
+        e.AcceptedOperation = DataPackageOperation.Copy;
+        e.DragUIOverride.Caption = "释放以在 Winna 中播放";
+        e.DragUIOverride.IsCaptionVisible = true;
+        e.DragUIOverride.IsContentVisible = false;
+        e.Handled = true;
+        ShowDropOverlay();
+    }
+
+    private void ContentArea_DragLeave(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        // 在子元素之间移动时也会触发 DragLeave；短暂延迟，若期间没有新的 DragOver（移出窗口或取消拖拽）再隐藏提示。
+        dropOverlayHideTimer?.Stop();
+        dropOverlayHideTimer?.Start();
     }
 
     private async void ContentArea_Drop(object sender, DragEventArgs e)
     {
+        HideDropOverlay();
         if (!e.DataView.Contains(StandardDataFormats.StorageItems))
         {
             return;
         }
 
-        var items = await e.DataView.GetStorageItemsAsync();
-        var paths = items.OfType<StorageFile>().Select(file => file.Path).ToArray();
-        if (paths.Length > 0)
+        e.AcceptedOperation = DataPackageOperation.Copy;
+        e.Handled = true;
+        try
         {
-            // 拖入播放区视为“打开新视频”，立即替换播放列表并开始播放。
+            var items = await e.DataView.GetStorageItemsAsync();
+            var paths = items
+                .OfType<StorageFile>()
+                .Select(file => file.Path)
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .ToArray();
+            if (paths.Length == 0)
+            {
+                return;
+            }
+
+            // 拖入影音文件视为“打开新文件”，替换播放列表并从第一个文件开始播放。
             await ViewModel.OpenFilesAsync(paths);
+            ShowChrome();
+        }
+        catch (Exception exception)
+        {
+            AppLog.Error("Window.Drop", exception);
+        }
+    }
+
+    private void ShowDropOverlay()
+    {
+        dropOverlayHideTimer?.Stop();
+        if (DropOverlay.Visibility != Visibility.Visible)
+        {
+            DropOverlay.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void HideDropOverlay()
+    {
+        dropOverlayHideTimer?.Stop();
+        if (DropOverlay.Visibility != Visibility.Collapsed)
+        {
+            DropOverlay.Visibility = Visibility.Collapsed;
         }
     }
 
@@ -999,6 +1155,7 @@ public sealed partial class MainWindow : Window
         {
             SidebarHost.Visibility = Visibility.Visible;
             SidebarHost.IsHitTestVisible = true;
+            ScheduleDropTargetRefresh();
         }
 
         if (sidebarIsOpen == open)

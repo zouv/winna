@@ -99,7 +99,7 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 | 工具栏 / 标题栏自动隐藏 | `AutoHidePlaybackBar`、`AutoHideTitleBar`、`UpdatePlaybackBarVisibility`、`UpdateTitleBarVisibility` | 快捷设置 Video 面板勾选；默认勾选（自动隐藏），取消勾选常驻 |
 | 右上角工具显隐 | `UpdateTopToolsVisibility`、`UpdateTopToolsFromPointer`、`TopToolsRevealWidth` | 初始隐藏；只在可见区域右侧 100px 出现，移开即淡出 |
 | 拖动窗口 | `VideoHost_PointerPressed/Moved`、`TitleBarDragRegion_PointerPressed/Moved`、`CapturePointer`、`SetWindowPos` | 按下即捕获指针；移动超过 4px 后按屏幕坐标移动窗口；欢迎页空白区与标题栏可用 |
-| 拖放 | `ContentArea_DragOver`、`ContentArea_Drop` | 仅接受 StorageItems；拖入即打开新媒体并替换播放列表 |
+| 拖放 | `ContentArea_DragOver/DragLeave/Drop`、`EnableDropTargets`、`DropOverlay` | `Root` 用 `AddHandler(handledEventsToo)` 统一接收；递归给可视树设置 `AllowDrop`，覆盖视频区、欢迎页、侧边栏与标题栏；仅接受 StorageItems，拖入即替换播放列表并播放首个文件 |
 | 轨道 / 章节 / 历史面板 | `RefreshTracksAsync`、`RefreshChaptersAsync`、`OpenHistoryItemAsync` | 右侧覆盖式侧边栏中的 Pane |
 | 侧边栏开合 / Tab 切换 | `UpdateSidebar`、`SelectSidebarPane`、`OpenSidebar`、`SidebarTab_Click` | 240ms 滑入 / 滑出；顶部固定让出 40px 标题栏 / 命令区 |
 | 侧边栏入口 | `TopTools`、`TopPlaylistToggle`、`TopQuickSettingsToggle` | 鼠标靠近右侧 100px 才出现；快捷设置用均衡器图标 |
@@ -124,6 +124,10 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 `OpenFiles_Click` → `MainViewModel.OpenFilesAsync` → `MpvPlayer.OpenAsync` → mpv update callback（仅 `frameSignal.Set`）→ `VideoSurface.RenderLoop` → `MpvPlayer.RenderD3D11Frame` → `IDXGISwapChain1.Present` → `RenderContextReportSwap`。
 
 关键约束：回调中不调用 mpv；普通 mpv API 由 `syncRoot` 串行化，render API 由 `renderSync` 串行化；窗口关闭时先停渲染线程，再 free render context，最后销毁 mpv core。
+
+### 拖放打开媒体
+
+`ContentArea_DragOver`（显示 `DropOverlay`，设置 Copy 与文案）→ `ContentArea_Drop` → `GetStorageItemsAsync` → `MainViewModel.OpenFilesAsync` → `OpenCurrentAsync` → `MpvPlayer.OpenAsync`。
 
 ## 4. 数据流 / 接口契约
 
@@ -192,4 +196,5 @@ Winna.App（MainWindow / ViewModel / VideoSurface）
 - 插件运行时尚未实现；未来必须保持权限隔离，Web 内容与核心 JS API 分开建模。
 - 无痕模式只影响播放历史 / 断点与最近打开展示：仍会保存音量、倍速等设置；开关本身不写入 `settings.json`，每次启动默认关闭。
 - 播完自动连播必须放在 `MainViewModel.ApplyState` 末尾：若提前调用 `OpenCurrentAsync` 会同步改写 `currentSource` / `pendingResumeSource`，导致同一轮状态应用误用旧媒体时长触发断点跳转。
+- WinUI 拖放要求指针下的子元素本身 `AllowDrop=true`（不继承父级），否则 `DragOver/Drop` 到不了父容器；主窗口在 `Loaded` 后递归设置整个可视树并在列表项生成时补设，`Root` 用 `AddHandler(..., handledEventsToo: true)` 接收拖放事件。`DragLeave` 在子元素之间移动也会触发，隐藏提示需延迟确认而不是立即隐藏。
 - `.vibe-template` 的 `type` 影响 `check-docs.sh`：`desktop-csharp*` / `dotnet*` 才会跳过扫描 `bin/`、`obj/`；本项目使用自定义类型 `desktop-csharp-winui`，不要改回 `docs-only`。

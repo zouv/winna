@@ -6,6 +6,7 @@
     xmlns:controls="using:Winna.App.Controls">
     <Grid
         x:Name="Root"
+        AllowDrop="True"
         Background="{StaticResource WindowBackgroundBrush}"
         PointerEntered="Root_PointerEntered"
         PointerExited="Root_PointerExited"
@@ -17,9 +18,7 @@
             x:Name="VideoHost"
             AllowDrop="True"
             Background="Transparent"
-            DoubleTapped="VideoArea_DoubleTapped"
-            DragOver="ContentArea_DragOver"
-            Drop="ContentArea_Drop">
+            DoubleTapped="VideoArea_DoubleTapped">
             <controls:VideoSurface x:Name="VideoSurface" />
 
             <!-- 欢迎页 -->
@@ -309,6 +308,7 @@
             Margin="0,40,0,0"
             HorizontalAlignment="Right"
             VerticalAlignment="Stretch"
+            AllowDrop="True"
             Background="{StaticResource SidebarBackgroundBrush}"
             BorderBrush="{StaticResource DividerBrush}"
             BorderThickness="1,0,0,0"
@@ -760,6 +760,7 @@
             x:Name="AppTitleBar"
             Height="40"
             VerticalAlignment="Top"
+            AllowDrop="True"
             Canvas.ZIndex="2"
             Background="{StaticResource TitleBarBackgroundBrush}"
             BorderBrush="{StaticResource TitleBarBorderBrush}"
@@ -925,6 +926,38 @@
                 </Button>
             </StackPanel>
         </Grid>
+
+        <!-- 拖放提示覆盖层：拖入影音文件时显示，不拦截指针 / 拖放事件 -->
+        <Border
+            x:Name="DropOverlay"
+            Canvas.ZIndex="10"
+            Margin="16"
+            Padding="28"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            Background="#CC0C0C10"
+            BorderBrush="{StaticResource AccentBrush}"
+            BorderThickness="2"
+            CornerRadius="14"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <StackPanel
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="10">
+                <FontIcon FontSize="42" Foreground="{StaticResource AccentBrush}" Glyph="&#xE8B5;" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    Text="释放以播放" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    FontSize="12"
+                    Foreground="{StaticResource SubtleTextBrush}"
+                    Text="拖入影音文件即可打开并播放" />
+            </StackPanel>
+        </Border>
 
     </Grid>
 </Window>
